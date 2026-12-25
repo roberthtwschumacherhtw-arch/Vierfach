@@ -30,6 +30,7 @@
   .team.dran { background:#ffffff2e; border-color:#fff; }
   .team b { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:18px; }
   .team small { display:block; font-size:13px; font-weight:600; opacity:.85; }
+  .gesammelt { display:block; font-size:20px; line-height:1.2; }
   .sterne { font-size:40px; letter-spacing:4px; display:block; }
   .team:disabled { opacity:1; }
   header > button { font-size:14px; }
@@ -73,7 +74,7 @@
   dialog button.an { background:var(--text); color:#fff; }
   #halten { width:100%; border-radius:20px; min-height:120px; font-size:24px; margin:12px 0; touch-action:none; }
   #uhr { font-size:44px; font-weight:900; font-variant-numeric:tabular-nums; }
-  canvas { width:100%; height:34vh; background:#fff; border:3px solid var(--text); border-radius:16px; touch-action:none; margin-top:10px; }
+  canvas { width:100%; height:26vh; background:#fff; border:3px solid var(--text); border-radius:16px; touch-action:none; margin-top:10px; }
   input { font:inherit; font-size:20px; padding:.5em .8em; border-radius:14px; border:2px solid #c9c2de; width:min(320px,80vw); display:block; margin:8px auto; -webkit-user-select:text; user-select:text; }
   @media (prefers-reduced-motion:reduce) { #rad { transition:none; } }
 </style>
@@ -86,10 +87,10 @@
     <button class="leise" id="neu">Neues Spiel</button>
   </header>
   <main id="brett">
-    <button class="feld" id="f-r" data-f="r" disabled><i>🎭</i><strong>Vorführen</strong><span>Pantomime · Summen · Geräusche</span></button>
-    <button class="feld" id="f-b" data-f="b" disabled><i>🧠</i><strong>Wissen</strong><span>Fragen von 2022 bis 2026</span></button>
-    <button class="feld" id="f-g" data-f="g" disabled><i>✏️</i><strong>Gestalten</strong><span>Zeichnen · Kneten</span></button>
-    <button class="feld" id="f-y" data-f="y" disabled><i>🔮</i><strong>Erraten</strong><span>Telepathie · Emojis · Schätzen</span></button>
+    <button class="feld" id="f-r" data-f="r" disabled><i>🎭</i><strong>Vorführen</strong><span>Zeichensprache · Wer bin ich? · Summen</span></button>
+    <button class="feld" id="f-b" data-f="b" disabled><i>🧠</i><strong>Wissen</strong><span>Frage · Eins aus drei · Stimmt das?</span></button>
+    <button class="feld" id="f-g" data-f="g" disabled><i>✏️</i><strong>Gestalten</strong><span>Zeichnen · Blind · Modellieren</span></button>
+    <button class="feld" id="f-y" data-f="y" disabled><i>🔮</i><strong>Erraten</strong><span>Telepathie · Assoziation · Kennst du mich?</span></button>
     <div id="mitte">
       <div id="zeiger"></div>
       <div id="rad" aria-hidden="true">
@@ -114,30 +115,36 @@ let s = null, vorher = null, winkel = 0, uhr = null, beschaeftigt = false;
 
 try { s = JSON.parse(localStorage.getItem(SPEICHER)); } catch { /* kaputter Stand: neu anfangen */ }
 if (!s?.teams?.length) s = null;
-// Spielstand aus der ersten Version: gemeinsames Ziel auf die Teams verteilen
-if (s && !s.teams[0].platte) s.teams.forEach(t => t.platte = { ziel: { ...s.ziel }, sterne: t.sterne });
-
+// Spielstände früherer Versionen umschreiben
+s?.teams.forEach(team => {
+  team.ziel ??= { ...(team.platte?.ziel ?? s.ziel) };
+  team.sterne ??= team.platte.sterne;
+});
 const speichern = () => { try { localStorage.setItem(SPEICHER, JSON.stringify(s)); } catch { /* privater Modus */ } };
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const meldung = t => { $('#meldung').textContent = t; };
 
-// Öffentlich steht nur der Name da. Die Farben sieht ein Team nur selbst.
+// Gesammelte Sterne sieht jeder, die Sammelkarte nur das eigene Team.
 function zeichne() {
-  $('#teams').innerHTML = s.teams.map((t, i) =>
-    `<button class="team ${i === s.dran ? 'dran' : ''}" data-t="${i}"><b>${esc(t.name)}</b><small>👁 Unsere Farben</small></button>`).join('');
+  $('#teams').innerHTML = s.teams.map((team, i) => {
+    const gesammelt = FARBEN.filter(f => team.sterne[f]).map(f =>
+      `<span style="color:var(--${f})" aria-label="${NAME[f]}: ${team.sterne[f]}">${'★'.repeat(team.sterne[f])}</span>`).join('');
+    return `<button class="team ${i === s.dran ? 'dran' : ''}" data-t="${i}"><b>${esc(team.name)}</b>
+      <span class="gesammelt">${gesammelt || '–'}</span><small>👁 Unsere Karte</small></button>`;
+  }).join('');
   document.querySelectorAll('.team').forEach(e => e.onclick = () => ansehen(+e.dataset.t));
   $('#zurueck').disabled = !vorher;
 }
 
-const sterne = ({ ziel, sterne }) => `<span class="sterne">${FARBEN.flatMap(f => Array.from({ length: ziel[f] }, (_, n) =>
+const karte = ({ ziel, sterne }) => `<span class="sterne">${FARBEN.flatMap(f => Array.from({ length: ziel[f] }, (_, n) =>
   `<span style="color:var(--${f})" aria-label="${NAME[f]} ${n < sterne[f] ? 'geschafft' : 'offen'}">${n < sterne[f] ? '★' : '☆'}</span>`)).join('')}</span>`;
 
 function ansehen(i) {
-  const t = s.teams[i];
-  dialog(`<h2>Nur für ${esc(t.name)}</h2><p class="hinweis">Alle anderen schauen weg.</p>
-    <button id="halten">👆 Gedrückt halten, um eure Farben zu sehen</button>
+  const team = s.teams[i];
+  dialog(`<h2>Nur für ${esc(team.name)}</h2><p class="hinweis">Alle anderen schauen weg.</p>
+    <button id="halten">👆 Gedrückt halten, um eure Sammelkarte zu sehen</button>
     <div class="reihe"><button class="an" id="ok">Fertig</button></div>`);
-  halten($('#halten'), sterne(t.platte));
+  halten($('#halten'), karte(team));
   $('#ok').onclick = zu;
 }
 
@@ -146,21 +153,21 @@ d.addEventListener('cancel', e => e.preventDefault());
 const zu = () => { clearInterval(uhr); d.close(); };
 
 function start() {
-  let anzahl = 2, laenge = 'normal';
+  let anzahl = 2, sternzahl = 6;
   const namen = ['Team 1', 'Team 2', 'Team 3', 'Team 4'];
   const male = () => {
     const wahl = (wert, aktiv, art, text) => `<button data-${art}="${wert}" class="${wert === aktiv ? 'an' : ''}">${text}</button>`;
     dialog(`<h1>Vierfach ⭐</h1><p class="hinweis">Vier Farben, vier Aufgaben, ein iPad in der Mitte.</p>
       <div class="reihe">${[2, 3, 4].map(n => wahl(n, anzahl, 'n', n + ' Teams')).join('')}</div>
       ${namen.slice(0, anzahl).map((n, i) => `<input maxlength="16" value="${esc(n)}" data-i="${i}" aria-label="Name Team ${i + 1}">`).join('')}
-      <div class="reihe">${wahl('kurz', laenge, 'l', 'Kurz · 4 ⭐')}${wahl('normal', laenge, 'l', 'Normal · 6 ⭐')}${wahl('lang', laenge, 'l', 'Lang · 8 ⭐')}</div>
+      <div class="reihe">${[4, 6, 8].map(n => wahl(n, sternzahl, 's', n + ' ⭐')).join('')}</div>
       <div class="reihe"><button class="ja" id="los">Los geht’s!</button>${s ? '<button id="ab">Abbrechen</button>' : ''}</div>`);
     d.querySelectorAll('input').forEach(e => e.oninput = () => namen[e.dataset.i] = e.value);
     d.querySelectorAll('[data-n]').forEach(e => e.onclick = () => { anzahl = +e.dataset.n; male(); });
-    d.querySelectorAll('[data-l]').forEach(e => e.onclick = () => { laenge = e.dataset.l; male(); });
+    d.querySelectorAll('[data-s]').forEach(e => e.onclick = () => { sternzahl = +e.dataset.s; male(); });
     $('#los').onclick = () => {
       const benutzt = s?.benutzt; // Karten aus der letzten Runde nicht gleich wiederholen
-      s = neuesSpiel(namen.slice(0, anzahl).map((n, i) => n.trim() || 'Team ' + (i + 1)), laenge);
+      s = neuesSpiel(namen.slice(0, anzahl).map((n, i) => n.trim() || 'Team ' + (i + 1)), sternzahl);
       if (benutzt) s.benutzt = benutzt;
       vorher = null; speichern(); zu(); zeichne(); bereit();
     };
@@ -197,8 +204,8 @@ $('#drehen').onclick = () => {
 
 function ergebnis(f) {
   if (f === 'w') return waehlen(`Weiß! ${s.teams[s.dran].name} wählt selbst.`);
-  if (f === 's') return waehlen(`Schwarz! ${s.teams[naechstes(s)].name} wählt für ${s.teams[s.dran].name}.`);
-  aufgabe(f); // auch nicht gebrauchte Farben, sonst verrät sich das Plättchen
+  if (f === 's') return waehlen(`Schwarz! ${s.teams[rechts(s)].name} wählt für ${s.teams[s.dran].name}.`);
+  aufgabe(f);
 }
 
 function waehlen(text) {
@@ -208,15 +215,19 @@ function waehlen(text) {
 }
 document.querySelectorAll('.feld').forEach(e => e.onclick = () => aufgabe(e.dataset.f));
 
-function fertig(farbe, richtig) {
-  vorher = JSON.stringify(s);
-  werte(s, farbe, richtig);
+function weiter() {
   speichern(); zu(); zeichne();
   if (s.sieger !== null) ende(); else bereit();
 }
 
+function fertig(farbe, richtig) {
+  vorher = JSON.stringify(s);
+  werte(s, farbe, richtig);
+  weiter();
+}
+
 function ende() {
-  dialog(`<div class="gross">🏆</div><h1>${esc(s.teams[s.sieger].name)} gewinnt!</h1>${sterne(s.teams[s.sieger].platte)}
+  dialog(`<div class="gross">🏆</div><h1>${esc(s.teams[s.sieger].name)} gewinnt!</h1>${karte(s.teams[s.sieger])}
     <div class="reihe"><button class="ja" id="nochmal">Neues Spiel</button><button id="doch">↶ Doch nicht</button></div>`);
   $('#nochmal').onclick = start;
   $('#doch').hidden = !vorher;
@@ -233,49 +244,75 @@ function rueckgaengig() {
 $('#zurueck').onclick = rueckgaengig;
 $('#neu').onclick = start;
 
+const ANLEITUNG = {
+  'Zeichensprache': 'Erklärt den Begriff nur mit Händen und Körper. Kein Wort, kein Ton.',
+  'Wer bin ich?': 'Du bist diese Person. Dein Team stellt Ja-Nein-Fragen und muss dich erraten.',
+  'Summen': 'Summ das Lied, bis dein Team es erkennt. Kein Text.',
+  'Zeichnen': 'Nur zeichnen: keine Buchstaben, keine Zahlen, kein Reden.',
+  'Blind zeichnen': 'Zeichne mit geschlossenen Augen, dein Team rät.',
+  'Modellieren': 'Formt den Begriff aus Knete oder Pfeifenreiniger. Kein Reden.',
+  'Telepathie': 'Zwei aus eurem Team schreiben geheim ein Wort dazu auf. Gleiches Wort = geschafft.',
+  'Assoziation': 'Zwei aus eurem Team schreiben geheim je drei Wörter dazu auf. Ein Treffer = geschafft.',
+  'Kennst du mich?': 'Eine Person aus eurem Team schreibt ihre Antwort geheim auf, die anderen raten.',
+};
+const SEKUNDEN = { 'Zeichensprache': 60, 'Wer bin ich?': 90, 'Summen': 60, 'Zeichnen': 90, 'Blind zeichnen': 90, 'Modellieren': 90 };
+
 function aufgabe(f) {
   beschaeftigt = true;
-  if (Math.random() < WEITER) return weiterkarte();
+  if (Math.random() < CHANCE) return ueberraschung(UEBERRASCHUNGEN[Math.floor(Math.random() * UEBERRASCHUNGEN.length)]);
   const [a, b, c] = KARTEN[f][ziehe(s, f, KARTEN[f].length)];
   speichern(); // gezogene Karte zählt auch nach Neuladen als benutzt
-  const art = f === 'b' ? 'Frage' : a;
-  const kopf = `<span class="art" style="background:var(--${f});${f === 'y' ? 'color:var(--text)' : ''}">${NAME[f]} · ${art}</span>`;
+  const leser = esc(s.teams[rechts(s)].name);
+  const kopf = `<span class="art" style="background:var(--${f});${f === 'y' ? 'color:var(--text)' : ''}">${NAME[f]} · ${a}</span>`;
   const wertung = `<div class="reihe"><button class="ja" data-w="1">✓ Geschafft</button><button class="nein" data-w="0">✗ Nicht geschafft</button></div>`;
-  const zeichnen = a === 'Zeichnen' || a === 'Blind zeichnen';
 
   if (f === 'b') {
-    dialog(`${kopf}<p class="hinweis">Jemand aus einem anderen Team liest vor.</p><div class="gross">${a}</div>
-      <div class="gross" id="loesung" hidden>👉 ${b}</div><div class="reihe"><button id="zeig">Lösung zeigen</button></div>${wertung}`);
-  } else if (f === 'r' || f === 'g' || a === 'Erklären') {
-    const sek = f === 'g' ? 90 : 60;
-    dialog(`${kopf}<p class="hinweis">Nur eine Person aus dem Team schaut hin.${
-      a === 'Blind zeichnen' ? ' Gezeichnet wird mit geschlossenen Augen.' : a === 'Kneten' ? ' Ihr braucht Knete.' : ''}</p>
-      <button id="halten">👆 Gedrückt halten, um den Begriff zu sehen</button>
-      <div id="uhr">${sek}</div><div class="reihe"><button class="an" id="uhrstart">⏱ Zeit starten</button>${
-      zeichnen ? '<button id="leer">Blatt leeren</button>' : ''}</div>${zeichnen ? '<canvas></canvas>' : ''}${wertung}`);
-    halten($('#halten'), c ? `${b}<br><small>${c}</small>` : b);
-    stoppuhr(sek);
-    if (zeichnen) malflaeche($('canvas'));
+    dialog(`${kopf}<p class="hinweis">${leser} liest vor.</p><div class="gross">${b}</div>
+      <div class="gross" id="loesung" hidden>👉 ${c}</div><div class="reihe"><button id="zeig">Lösung zeigen</button></div>${wertung}`);
+    $('#zeig').onclick = () => { $('#loesung').hidden = false; $('#zeig').hidden = true; };
+  } else if (f === 'y') {
+    dialog(`${kopf}<p class="hinweis">${leser} liest vor.</p><div class="gross">${b}</div><p class="hinweis">${ANLEITUNG[a]}</p>${wertung}`);
   } else {
-    const telepathie = a === 'Telepathie';
-    dialog(`${kopf}<div class="gross">${b}</div>
-      ${telepathie ? `<p class="hinweis">${c}</p>` : `<p class="hinweis">${a === 'Schätzen' ? 'Einigt euch auf eine Zahl.' : 'Was ist gemeint?'}</p>
-      <div class="gross" id="loesung" hidden>👉 ${c}</div><div class="reihe"><button id="zeig">Lösung zeigen</button></div>`}${wertung}`);
+    const zeichnen = a === 'Zeichnen' || a === 'Blind zeichnen';
+    dialog(`${kopf}<p class="hinweis">${ANLEITUNG[a]}<br>Hinschauen: eine Person aus eurem Team und ${leser}.</p>
+      <button id="halten">👆 Gedrückt halten, um den Begriff zu sehen</button>
+      <div id="uhr">${SEKUNDEN[a]}</div><div class="reihe"><button class="an" id="uhrstart">⏱ Zeit starten</button>${
+      zeichnen ? '<button id="leer">Blatt leeren</button>' : ''}</div>${zeichnen ? '<canvas></canvas>' : ''}${wertung}`);
+    halten($('#halten'), b);
+    stoppuhr(SEKUNDEN[a]);
+    if (zeichnen) malflaeche($('canvas'));
   }
-  if ($('#zeig')) $('#zeig').onclick = () => { $('#loesung').hidden = false; $('#zeig').hidden = true; };
   d.querySelectorAll('[data-w]').forEach(e => e.onclick = () => fertig(f, e.dataset.w === '1'));
 }
 
-function weiterkarte() {
-  dialog(`<div class="gross">🔁</div><h1>Weitergeben!</h1>
-    <p class="gross">Jedes Farben-Plättchen wandert samt Sternen ein Team weiter.</p>
-    <p class="hinweis">Schaut vor eurem Zug nach, was ihr jetzt habt. Danach ist ${esc(s.teams[naechstes(s)].name)} dran.</p>
-    <div class="reihe"><button class="an" id="ok">Weitergeben</button></div>`);
-  $('#ok').onclick = () => {
+function ueberraschung(typ) {
+  const gegner = s.teams.map((team, i) => ({ team, i })).filter(x => x.i !== s.dran);
+  const knopf = (text, i, f = '') => `<button data-i="${i}" data-f="${f}">${text}</button>`;
+  let titel, text, knoepfe;
+  if (typ === 'weitergeben') {
+    titel = '🔁 Weitergeben!';
+    text = 'Alle Sammelkarten wandern ein Team weiter. Die Sterne bleiben bei euch.';
+    knoepfe = knopf('Weitergeben', 0);
+  } else if (typ === 'tauschen') {
+    titel = '🔀 Tauschen!';
+    text = 'Sucht ein Team aus und tauscht mit ihm die Sammelkarte.';
+    knoepfe = gegner.map(x => knopf(esc(x.team.name), x.i)).join('');
+  } else {
+    titel = '🫳 Klauen!';
+    knoepfe = gegner.flatMap(x => FARBEN.filter(f => x.team.sterne[f]).map(f =>
+      knopf(`<span style="color:var(--${f})">★</span> ${NAME[f]} von ${esc(x.team.name)}`, x.i, f))).join('');
+    text = knoepfe ? 'Nehmt einem anderen Team einen Stern weg.' : 'Noch hat niemand einen Stern, den ihr nehmen könnt.';
+    knoepfe ||= knopf('Weiter', 0);
+  }
+  dialog(`<p class="art" style="background:var(--text)">Überraschung</p><h1>${titel}</h1><p class="gross">${text}</p><div class="reihe">${knoepfe}</div>`);
+  d.querySelectorAll('[data-i]').forEach(e => e.onclick = () => {
     vorher = JSON.stringify(s);
-    weitergeben(s);
-    speichern(); zu(); zeichne(); bereit();
-  };
+    const i = +e.dataset.i;
+    if (typ === 'weitergeben') weitergeben(s);
+    else if (typ === 'tauschen') tauschen(s, i);
+    else klauen(s, i, e.dataset.f);
+    weiter();
+  });
 }
 
 function halten(knopf, inhalt) {
