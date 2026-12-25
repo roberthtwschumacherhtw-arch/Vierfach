@@ -10,7 +10,7 @@ const { KARTEN, FARBEN, neuesSpiel, rechts, werte, weitergeben, tauschen, klauen
 for (const f of FARBEN) {
   assert.ok(new Set(KARTEN[f].map(k => k[1])).size >= 50, 'weniger als 50 Aufgaben: ' + f);
   const arten = Object.groupBy(KARTEN[f], k => k[0]);
-  assert.equal(Object.keys(arten).length, 3, 'jede Farbe hat drei Aufgabenarten: ' + f);
+  assert.equal(Object.keys(arten).length, f === 'y' ? 4 : 3, 'Aufgabenarten: ' + f);
   for (const [art, k] of Object.entries(arten)) assert.ok(k.length >= 8, 'zu wenig Karten: ' + art);
   for (const k of KARTEN[f]) assert.ok(k.length === (f === 'b' ? 3 : 2) && k.every(Boolean), 'kaputte Karte ' + k);
 }

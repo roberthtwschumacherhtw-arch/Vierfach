@@ -151,7 +151,7 @@ const $ = q => document.querySelector(q);
 const alle = (q, fn) => document.querySelectorAll(q).forEach(fn);
 const NAME = { r: 'Vorführen', b: 'Wissen', g: 'Gestalten', y: 'Erraten' };
 const ARTEN = { r: 'Zeichensprache · Wer ist es? · Summen', b: 'Frage · Eins aus drei · Stimmt das?',
-  g: 'Zeichnen · Mit Brille · Modellieren', y: 'Telepathie · Assoziation · Kennst du mich?' };
+  g: 'Zeichnen · Mit Brille · Modellieren', y: 'Telepathie · Assoziation · Drei Wörter · Kennst du mich?' };
 const PFADE = {
   r: '<path d="M4 4h16v7a8 8 0 0 1-16 0z"/><path d="M8.5 9h.01M15.5 9h.01M8.5 13.5q3.5 3 7 0"/>',
   b: '<path d="M8 8.5a4 4 0 1 1 6 3.4c-1.4.8-2 1.6-2 3.1"/><path d="M12 20h.01"/>',
@@ -178,6 +178,7 @@ const ANLEITUNG = {
   'Modellieren': 'Biegt den Begriff aus dem Stoffdraht. Kein Reden.',
   'Telepathie': 'Zwei aus eurem Team schreiben geheim ein Wort dazu auf. Gleiches Wort = geschafft.',
   'Assoziation': 'Zwei aus eurem Team schreiben geheim je drei Wörter dazu auf. Ein Treffer = geschafft.',
+  'Drei Wörter, ein Wort': 'Zwei aus eurem Team schreiben geheim das eine Wort auf, das zu allen dreien passt. Gleiches Wort = geschafft.',
   'Kennst du mich?': 'Eine Person aus eurem Team schreibt ihre Antwort geheim auf, die anderen raten.',
 };
 const SEKUNDEN = { 'Zeichensprache': 60, 'Wer ist es?': 90, 'Summen': 60, 'Zeichnen': 90, 'Mit Brille zeichnen': 90, 'Modellieren': 90 };

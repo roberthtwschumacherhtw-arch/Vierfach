@@ -94,6 +94,7 @@ const KARTEN = {
     ...art('Assoziation', ['Sommer', 'Handy', 'Berlin', 'Weihnachten', 'Festival', 'Montag', 'Influencer', 'Urlaub',
       'Fußball', 'Party',
       'Winter', 'Schule', 'Kino', 'Geburtstag', 'Camping', 'Streaming', 'Frühstück',]),
+    ...art('Drei Wörter, ein Wort', ['Sonne · Regen · Farbe', 'Schnee · Ball · Mann', 'Strand · Sand · Muschel', 'Feuer · Wehr · Auto', 'Zahn · Bürste · Pasta', 'Kerze · Kuchen · Geschenk', 'Honig · Stachel · Gelb', 'Schlüssel · Tür · Loch', 'Rad · Helm · Klingel', 'Leinwand · Popcorn · Sessel', 'Koffer · Flugzeug · Meer', 'Bett · Nacht · Mond', 'Tor · Rasen · Pfiff', 'Teig · Käse · Ofen', 'Stall · Mähne · Sattel', 'Akku · Display · Klingelton', 'Zelt · Lagerfeuer · Schlafsack',]),
     ...art('Kennst du mich?', ['Was bestellst du beim Döner?', 'Welche App öffnest du morgens zuerst?', 'Wohin würdest du morgen verreisen?',
       'Welches Lied hörst du gerade am liebsten?', 'Was würdest du mit 10.000 Euro zuerst machen?', 'Welche Serie hast du zuletzt durchgeschaut?',
       'Vor welchem Tier hast du am meisten Respekt?', 'Was kannst du überhaupt nicht essen?', 'Was war als Kind dein Traumberuf?',
