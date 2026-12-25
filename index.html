@@ -26,10 +26,12 @@
     padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left)); }
   header { display:flex; gap:8px; align-items:stretch; }
   #teams { flex:1; display:flex; gap:8px; min-width:0; }
-  .team { flex:1; min-width:0; border-radius:16px; padding:8px 12px; background:#ffffff14; border:3px solid transparent; }
+  .team { flex:1; min-width:0; text-align:left; color:#fff; border-radius:16px; padding:8px 12px; background:#ffffff14; border:3px solid transparent; }
   .team.dran { background:#ffffff2e; border-color:#fff; }
   .team b { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:18px; }
-  .sterne { display:flex; flex-wrap:wrap; gap:2px; font-size:22px; line-height:1.1; }
+  .team small { display:block; font-size:13px; font-weight:600; opacity:.85; }
+  .sterne { font-size:40px; letter-spacing:4px; display:block; }
+  .team:disabled { opacity:1; }
   header > button { font-size:14px; }
 
   #brett { flex:1; min-height:0; position:relative; display:grid; grid-template:1fr 1fr / 1fr 1fr; gap:10px; }
@@ -112,17 +114,31 @@ let s = null, vorher = null, winkel = 0, uhr = null, beschaeftigt = false;
 
 try { s = JSON.parse(localStorage.getItem(SPEICHER)); } catch { /* kaputter Stand: neu anfangen */ }
 if (!s?.teams?.length) s = null;
+// Spielstand aus der ersten Version: gemeinsames Ziel auf die Teams verteilen
+if (s && !s.teams[0].platte) s.teams.forEach(t => t.platte = { ziel: { ...s.ziel }, sterne: t.sterne });
 
 const speichern = () => { try { localStorage.setItem(SPEICHER, JSON.stringify(s)); } catch { /* privater Modus */ } };
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const meldung = t => { $('#meldung').textContent = t; };
 
+// Öffentlich steht nur der Name da. Die Farben sieht ein Team nur selbst.
 function zeichne() {
-  $('#teams').innerHTML = s.teams.map((t, i) => `<div class="team ${i === s.dran ? 'dran' : ''}"><b>${esc(t.name)}</b><div class="sterne">${
-    FARBEN.flatMap(f => Array.from({ length: s.ziel[f] }, (_, n) =>
-      `<span style="color:var(--${f})" aria-label="${NAME[f]} ${n < t.sterne[f] ? 'geschafft' : 'offen'}">${n < t.sterne[f] ? '★' : '☆'}</span>`)).join('')
-  }</div></div>`).join('');
+  $('#teams').innerHTML = s.teams.map((t, i) =>
+    `<button class="team ${i === s.dran ? 'dran' : ''}" data-t="${i}"><b>${esc(t.name)}</b><small>👁 Unsere Farben</small></button>`).join('');
+  document.querySelectorAll('.team').forEach(e => e.onclick = () => ansehen(+e.dataset.t));
   $('#zurueck').disabled = !vorher;
+}
+
+const sterne = ({ ziel, sterne }) => `<span class="sterne">${FARBEN.flatMap(f => Array.from({ length: ziel[f] }, (_, n) =>
+  `<span style="color:var(--${f})" aria-label="${NAME[f]} ${n < sterne[f] ? 'geschafft' : 'offen'}">${n < sterne[f] ? '★' : '☆'}</span>`)).join('')}</span>`;
+
+function ansehen(i) {
+  const t = s.teams[i];
+  dialog(`<h2>Nur für ${esc(t.name)}</h2><p class="hinweis">Alle anderen schauen weg.</p>
+    <button id="halten">👆 Gedrückt halten, um eure Farben zu sehen</button>
+    <div class="reihe"><button class="an" id="ok">Fertig</button></div>`);
+  halten($('#halten'), sterne(t.platte));
+  $('#ok').onclick = zu;
 }
 
 function dialog(html) { d.innerHTML = html; if (!d.open) d.showModal(); d.scrollTop = 0; }
@@ -165,6 +181,7 @@ $('#drehen').onclick = () => {
   if (beschaeftigt) return;
   beschaeftigt = true;
   $('#drehen').disabled = $('#zurueck').disabled = $('#neu').disabled = true;
+  document.querySelectorAll('.team').forEach(e => e.disabled = true);
   meldung('…');
   const i = Math.floor(Math.random() * RAD.length);
   const ziel = 360 - (i * 60 + 30) + (Math.random() * 40 - 20);
@@ -172,6 +189,7 @@ $('#drehen').onclick = () => {
   $('#rad').style.transform = `rotate(${winkel}deg)`;
   setTimeout(() => {
     $('#neu').disabled = false;
+    document.querySelectorAll('.team').forEach(e => e.disabled = false);
     $('#zurueck').disabled = !vorher;
     ergebnis(RAD[i]);
   }, matchMedia('(prefers-reduced-motion:reduce)').matches ? 200 : 2700);
@@ -180,19 +198,13 @@ $('#drehen').onclick = () => {
 function ergebnis(f) {
   if (f === 'w') return waehlen(`Weiß! ${s.teams[s.dran].name} wählt selbst.`);
   if (f === 's') return waehlen(`Schwarz! ${s.teams[naechstes(s)].name} wählt für ${s.teams[s.dran].name}.`);
-  if (offen(s).includes(f)) return aufgabe(f);
-  const grund = NAME[f] + (s.ziel[f] ? ' habt ihr schon voll.' : ' braucht ihr in diesem Spiel nicht.');
-  meldung(grund);
-  dialog(`<h2>${grund}</h2><p class="hinweis">Pech – das nächste Team ist dran.</p>
-    <div class="reihe"><button class="an" id="ok">Weiter</button></div>`);
-  $('#ok').onclick = () => fertig(f, false);
+  aufgabe(f); // auch nicht gebrauchte Farben, sonst verrät sich das Plättchen
 }
 
 function waehlen(text) {
   meldung(text + ' Feld antippen.');
   $('#brett').classList.add('wahl');
-  const frei = offen(s);
-  document.querySelectorAll('.feld').forEach(e => e.disabled = !frei.includes(e.dataset.f));
+  document.querySelectorAll('.feld').forEach(e => e.disabled = false);
 }
 document.querySelectorAll('.feld').forEach(e => e.onclick = () => aufgabe(e.dataset.f));
 
@@ -204,7 +216,7 @@ function fertig(farbe, richtig) {
 }
 
 function ende() {
-  dialog(`<div class="gross">🏆</div><h1>${esc(s.teams[s.sieger].name)} gewinnt!</h1>
+  dialog(`<div class="gross">🏆</div><h1>${esc(s.teams[s.sieger].name)} gewinnt!</h1>${sterne(s.teams[s.sieger].platte)}
     <div class="reihe"><button class="ja" id="nochmal">Neues Spiel</button><button id="doch">↶ Doch nicht</button></div>`);
   $('#nochmal').onclick = start;
   $('#doch').hidden = !vorher;
@@ -223,6 +235,7 @@ $('#neu').onclick = start;
 
 function aufgabe(f) {
   beschaeftigt = true;
+  if (Math.random() < WEITER) return weiterkarte();
   const [a, b, c] = KARTEN[f][ziehe(s, f, KARTEN[f].length)];
   speichern(); // gezogene Karte zählt auch nach Neuladen als benutzt
   const art = f === 'b' ? 'Frage' : a;
@@ -251,6 +264,18 @@ function aufgabe(f) {
   }
   if ($('#zeig')) $('#zeig').onclick = () => { $('#loesung').hidden = false; $('#zeig').hidden = true; };
   d.querySelectorAll('[data-w]').forEach(e => e.onclick = () => fertig(f, e.dataset.w === '1'));
+}
+
+function weiterkarte() {
+  dialog(`<div class="gross">🔁</div><h1>Weitergeben!</h1>
+    <p class="gross">Jedes Farben-Plättchen wandert samt Sternen ein Team weiter.</p>
+    <p class="hinweis">Schaut vor eurem Zug nach, was ihr jetzt habt. Danach ist ${esc(s.teams[naechstes(s)].name)} dran.</p>
+    <div class="reihe"><button class="an" id="ok">Weitergeben</button></div>`);
+  $('#ok').onclick = () => {
+    vorher = JSON.stringify(s);
+    weitergeben(s);
+    speichern(); zu(); zeichne(); bereit();
+  };
 }
 
 function halten(knopf, inhalt) {
