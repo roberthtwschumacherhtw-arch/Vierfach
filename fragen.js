@@ -83,9 +83,7 @@ const KARTEN = {
       'Paketdrohne', 'Selfie', 'Glasfaserkabel', 'Eisdiele',]),
     ...art('Mit Brille zeichnen', ['Fahrrad', 'Elefant', 'Haus mit Garten', 'Katze', 'Schneemann', 'Segelboot', 'Giraffe', 'Traktor',
       'Sonne', 'Fisch', 'Baum', 'Auto', 'Burg', 'Kaktus', 'Regenschirm', 'Schmetterling', 'Leuchtturm',]),
-    ...art('Modellieren', ['Saugroboter', 'Avocado', 'VR-Brille', 'Flamingo-Schwimmring', 'Döner', 'Rakete', 'Gaming-Stuhl',
-      'Faultier', 'Croissant', 'Heißluftfritteuse',
-      'Brille', 'Fahrrad', 'Herz', 'Stern', 'Schlüssel', 'Kleiderbügel', 'Schnecke',]),
+    ...art('Modellieren', ['Brille', 'Apfel', 'Schnecke', 'Schlüssel', 'Kleiderbügel', 'Ente', 'Anker', 'Blume', 'Pilz', 'Schere', 'Hasenkopf', 'Musiknote', 'Krone', 'Tannenbaum', 'Katzenkopf', 'Glühbirne', 'Kirschen',]),
   ],
   y: [
     ...art('Telepathie', ['Eine Streaming-Plattform', 'Eine App auf dem Handy', 'Ein Urlaubsland', 'Etwas im Kühlschrank',
