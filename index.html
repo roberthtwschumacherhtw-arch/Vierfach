@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Vierfach">
+<title>Vierfach</title>
+<style>
+  :root { --bg:#14112b; --karte:#fffaf0; --text:#1d1836;
+    --r:#e5383b; --b:#2568e8; --g:#159a5b; --y:#ffc21c; }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-user-select:none; user-select:none;
+      -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; overflow:hidden; background:var(--bg); color:#fff;
+    font-family:ui-rounded,-apple-system,"Segoe UI",sans-serif; }
+  button { font:inherit; font-weight:800; border:0; border-radius:999px; padding:.7em 1.3em;
+    background:#fff; color:var(--text); cursor:pointer; touch-action:manipulation; }
+  button:active { transform:scale(.96); }
+  button:disabled { opacity:.4; }
+  button:focus-visible, input:focus-visible { outline:4px solid #7df; outline-offset:2px; }
+  .leise { background:#ffffff22; color:#fff; }
+  [hidden] { display:none !important; }
+
+  #spiel { height:100%; display:flex; flex-direction:column; gap:10px;
+    padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left)); }
+  header { display:flex; gap:8px; align-items:stretch; }
+  #teams { flex:1; display:flex; gap:8px; min-width:0; }
+  .team { flex:1; min-width:0; border-radius:16px; padding:8px 12px; background:#ffffff14; border:3px solid transparent; }
+  .team.dran { background:#ffffff2e; border-color:#fff; }
+  .team b { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:18px; }
+  .sterne { display:flex; flex-wrap:wrap; gap:2px; font-size:22px; line-height:1.1; }
+  header > button { font-size:14px; }
+
+  #brett { flex:1; min-height:0; position:relative; display:grid; grid-template:1fr 1fr / 1fr 1fr; gap:10px; }
+  .feld { border-radius:28px; display:flex; flex-direction:column; justify-content:center; padding:4%; color:#fff; text-align:left; min-height:0; }
+  .feld:active { transform:none; }
+  .feld:disabled { opacity:1; cursor:default; }
+  .feld i { font-style:normal; font-size:min(9vw,9vh); line-height:1.1; }
+  .feld strong { font-size:min(4.2vw,5vh); }
+  .feld span { font-size:min(2.2vw,2.4vh); font-weight:600; max-width:60%; }
+  #f-r { background:linear-gradient(135deg,#ff5d5f,#c41f36); align-items:flex-start; justify-content:flex-start; }
+  #f-b { background:linear-gradient(225deg,#4d8dff,#1846b8); align-items:flex-end; justify-content:flex-start; text-align:right; }
+  #f-g { background:linear-gradient(45deg,#0c7443,#2fc47a); align-items:flex-start; justify-content:flex-end; }
+  #f-y { background:linear-gradient(315deg,#f29f05,#ffd23f); align-items:flex-end; justify-content:flex-end; text-align:right; color:var(--text); }
+  #brett.wahl .feld:disabled { opacity:.2; }
+  #brett.wahl .feld:not(:disabled) { cursor:pointer; box-shadow:inset 0 0 0 8px #fff; }
+
+  #mitte { position:absolute; left:50%; top:50%; translate:-50% -50%; width:min(46vw,48vh); aspect-ratio:1; }
+  #rad { position:absolute; inset:0; border-radius:50%; border:8px solid #fff; box-shadow:0 12px 40px #0008;
+    transition:transform 2.6s cubic-bezier(.12,.7,.1,1);
+    background:conic-gradient(var(--r) 0 60deg,var(--b) 0 120deg,#fff 0 180deg,var(--g) 0 240deg,var(--y) 0 300deg,#111 0); }
+  #rad span { position:absolute; inset:0; text-align:center; padding-top:7%; font-size:min(5vw,5vh); rotate:var(--a); }
+  #zeiger { position:absolute; left:50%; top:-22px; translate:-50% 0; border:18px solid transparent; border-top:34px solid #fff; filter:drop-shadow(0 3px 3px #0008); z-index:1; }
+  #drehen { position:absolute; inset:29%; border-radius:50%; padding:0; border:6px solid var(--text); font-size:min(3vw,3vh); }
+  #drehen:disabled { opacity:1; }
+  #meldung { position:absolute; left:50%; bottom:10px; translate:-50% 0; background:var(--karte); color:var(--text);
+    padding:10px 22px; border-radius:999px; font-weight:800; font-size:20px; text-align:center; width:max-content; max-width:94%; box-shadow:0 6px 20px #0007; }
+
+  dialog { margin:auto; width:min(760px,94vw); max-height:94vh; overflow:auto; border:0; border-radius:28px; padding:24px;
+    background:var(--karte); color:var(--text); text-align:center; }
+  dialog::backdrop { background:#0b0919e6; }
+  dialog h1 { font-size:44px; } dialog h2 { font-size:28px; }
+  .art { display:inline-block; padding:.3em 1em; border-radius:999px; color:#fff; font-weight:800; }
+  .gross { font-size:min(6vw,40px); font-weight:800; margin:20px 0; line-height:1.2; }
+  .hinweis { font-size:17px; margin:10px 0; opacity:.8; }
+  .reihe { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:16px; }
+  dialog button { background:#e9e4f5; font-size:19px; }
+  dialog button.ja { background:#0f7a47; color:#fff; }
+  dialog button.nein { background:#c41f36; color:#fff; }
+  dialog button.an { background:var(--text); color:#fff; }
+  #halten { width:100%; border-radius:20px; min-height:120px; font-size:24px; margin:12px 0; touch-action:none; }
+  #uhr { font-size:44px; font-weight:900; font-variant-numeric:tabular-nums; }
+  canvas { width:100%; height:34vh; background:#fff; border:3px solid var(--text); border-radius:16px; touch-action:none; margin-top:10px; }
+  input { font:inherit; font-size:20px; padding:.5em .8em; border-radius:14px; border:2px solid #c9c2de; width:min(320px,80vw); display:block; margin:8px auto; -webkit-user-select:text; user-select:text; }
+  @media (prefers-reduced-motion:reduce) { #rad { transition:none; } }
+</style>
+</head>
+<body>
+<div id="spiel">
+  <header>
+    <div id="teams"></div>
+    <button class="leise" id="zurueck" aria-label="Letzte Wertung rückgängig">↶ Zurück</button>
+    <button class="leise" id="neu">Neues Spiel</button>
+  </header>
+  <main id="brett">
+    <button class="feld" id="f-r" data-f="r" disabled><i>🎭</i><strong>Vorführen</strong><span>Pantomime · Summen · Geräusche</span></button>
+    <button class="feld" id="f-b" data-f="b" disabled><i>🧠</i><strong>Wissen</strong><span>Fragen von 2022 bis 2026</span></button>
+    <button class="feld" id="f-g" data-f="g" disabled><i>✏️</i><strong>Gestalten</strong><span>Zeichnen · Kneten</span></button>
+    <button class="feld" id="f-y" data-f="y" disabled><i>🔮</i><strong>Erraten</strong><span>Telepathie · Emojis · Schätzen</span></button>
+    <div id="mitte">
+      <div id="zeiger"></div>
+      <div id="rad" aria-hidden="true">
+        <span style="--a:30deg">🎭</span><span style="--a:90deg">🧠</span><span style="--a:150deg">⭐</span>
+        <span style="--a:210deg">✏️</span><span style="--a:270deg">🔮</span><span style="--a:330deg">😈</span>
+      </div>
+      <button id="drehen">DREHEN</button>
+    </div>
+    <div id="meldung" aria-live="polite"></div>
+  </main>
+</div>
+<dialog id="d"></dialog>
+
+<script src="fragen.js"></script>
+<script src="logik.js"></script>
+<script>
+const $ = q => document.querySelector(q);
+const NAME = { r: 'Vorführen', b: 'Wissen', g: 'Gestalten', y: 'Erraten' };
+const SPEICHER = 'vierfach';
+const d = $('#d');
+let s = null, vorher = null, winkel = 0, uhr = null, beschaeftigt = false;
+
+try { s = JSON.parse(localStorage.getItem(SPEICHER)); } catch { /* kaputter Stand: neu anfangen */ }
+if (!s?.teams?.length) s = null;
+
+const speichern = () => { try { localStorage.setItem(SPEICHER, JSON.stringify(s)); } catch { /* privater Modus */ } };
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const meldung = t => { $('#meldung').textContent = t; };
+
+function zeichne() {
+  $('#teams').innerHTML = s.teams.map((t, i) => `<div class="team ${i === s.dran ? 'dran' : ''}"><b>${esc(t.name)}</b><div class="sterne">${
+    FARBEN.flatMap(f => Array.from({ length: s.ziel[f] }, (_, n) =>
+      `<span style="color:var(--${f})" aria-label="${NAME[f]} ${n < t.sterne[f] ? 'geschafft' : 'offen'}">${n < t.sterne[f] ? '★' : '☆'}</span>`)).join('')
+  }</div></div>`).join('');
+  $('#zurueck').disabled = !vorher;
+}
+
+function dialog(html) { d.innerHTML = html; if (!d.open) d.showModal(); d.scrollTop = 0; }
+d.addEventListener('cancel', e => e.preventDefault());
+const zu = () => { clearInterval(uhr); d.close(); };
+
+function start() {
+  let anzahl = 2, laenge = 'normal';
+  const namen = ['Team 1', 'Team 2', 'Team 3', 'Team 4'];
+  const male = () => {
+    const wahl = (wert, aktiv, art, text) => `<button data-${art}="${wert}" class="${wert === aktiv ? 'an' : ''}">${text}</button>`;
+    dialog(`<h1>Vierfach ⭐</h1><p class="hinweis">Vier Farben, vier Aufgaben, ein iPad in der Mitte.</p>
+      <div class="reihe">${[2, 3, 4].map(n => wahl(n, anzahl, 'n', n + ' Teams')).join('')}</div>
+      ${namen.slice(0, anzahl).map((n, i) => `<input maxlength="16" value="${esc(n)}" data-i="${i}" aria-label="Name Team ${i + 1}">`).join('')}
+      <div class="reihe">${wahl('kurz', laenge, 'l', 'Kurz · 4 ⭐')}${wahl('normal', laenge, 'l', 'Normal · 6 ⭐')}${wahl('lang', laenge, 'l', 'Lang · 8 ⭐')}</div>
+      <div class="reihe"><button class="ja" id="los">Los geht’s!</button>${s ? '<button id="ab">Abbrechen</button>' : ''}</div>`);
+    d.querySelectorAll('input').forEach(e => e.oninput = () => namen[e.dataset.i] = e.value);
+    d.querySelectorAll('[data-n]').forEach(e => e.onclick = () => { anzahl = +e.dataset.n; male(); });
+    d.querySelectorAll('[data-l]').forEach(e => e.onclick = () => { laenge = e.dataset.l; male(); });
+    $('#los').onclick = () => {
+      const benutzt = s?.benutzt; // Karten aus der letzten Runde nicht gleich wiederholen
+      s = neuesSpiel(namen.slice(0, anzahl).map((n, i) => n.trim() || 'Team ' + (i + 1)), laenge);
+      if (benutzt) s.benutzt = benutzt;
+      vorher = null; speichern(); zu(); zeichne(); bereit();
+    };
+    if (s) $('#ab').onclick = () => { zu(); if (s.sieger !== null) ende(); };
+  };
+  male();
+}
+
+function bereit() {
+  beschaeftigt = false;
+  $('#brett').classList.remove('wahl');
+  document.querySelectorAll('.feld').forEach(f => f.disabled = true);
+  $('#drehen').disabled = false;
+  meldung(`${s.teams[s.dran].name} ist dran – drehen!`);
+}
+
+$('#drehen').onclick = () => {
+  if (beschaeftigt) return;
+  beschaeftigt = true;
+  $('#drehen').disabled = $('#zurueck').disabled = $('#neu').disabled = true;
+  meldung('…');
+  const i = Math.floor(Math.random() * RAD.length);
+  const ziel = 360 - (i * 60 + 30) + (Math.random() * 40 - 20);
+  winkel += 1440 + ((ziel - winkel) % 360 + 360) % 360;
+  $('#rad').style.transform = `rotate(${winkel}deg)`;
+  setTimeout(() => {
+    $('#neu').disabled = false;
+    $('#zurueck').disabled = !vorher;
+    ergebnis(RAD[i]);
+  }, matchMedia('(prefers-reduced-motion:reduce)').matches ? 200 : 2700);
+};
+
+function ergebnis(f) {
+  if (f === 'w') return waehlen(`Weiß! ${s.teams[s.dran].name} wählt selbst.`);
+  if (f === 's') return waehlen(`Schwarz! ${s.teams[naechstes(s)].name} wählt für ${s.teams[s.dran].name}.`);
+  if (offen(s).includes(f)) return aufgabe(f);
+  const grund = NAME[f] + (s.ziel[f] ? ' habt ihr schon voll.' : ' braucht ihr in diesem Spiel nicht.');
+  meldung(grund);
+  dialog(`<h2>${grund}</h2><p class="hinweis">Pech – das nächste Team ist dran.</p>
+    <div class="reihe"><button class="an" id="ok">Weiter</button></div>`);
+  $('#ok').onclick = () => fertig(f, false);
+}
+
+function waehlen(text) {
+  meldung(text + ' Feld antippen.');
+  $('#brett').classList.add('wahl');
+  const frei = offen(s);
+  document.querySelectorAll('.feld').forEach(e => e.disabled = !frei.includes(e.dataset.f));
+}
+document.querySelectorAll('.feld').forEach(e => e.onclick = () => aufgabe(e.dataset.f));
+
+function fertig(farbe, richtig) {
+  vorher = JSON.stringify(s);
+  werte(s, farbe, richtig);
+  speichern(); zu(); zeichne();
+  if (s.sieger !== null) ende(); else bereit();
+}
+
+function ende() {
+  dialog(`<div class="gross">🏆</div><h1>${esc(s.teams[s.sieger].name)} gewinnt!</h1>
+    <div class="reihe"><button class="ja" id="nochmal">Neues Spiel</button><button id="doch">↶ Doch nicht</button></div>`);
+  $('#nochmal').onclick = start;
+  $('#doch').hidden = !vorher;
+  $('#doch').onclick = () => { zu(); rueckgaengig(); };
+}
+
+function rueckgaengig() {
+  if (!vorher) return;
+  const benutzt = s.benutzt;
+  s = JSON.parse(vorher); vorher = null;
+  s.benutzt = benutzt; // schon gesehene Karte nicht nochmal ziehen
+  speichern(); zeichne(); bereit();
+}
+$('#zurueck').onclick = rueckgaengig;
+$('#neu').onclick = start;
+
+function aufgabe(f) {
+  beschaeftigt = true;
+  const [a, b, c] = KARTEN[f][ziehe(s, f, KARTEN[f].length)];
+  speichern(); // gezogene Karte zählt auch nach Neuladen als benutzt
+  const art = f === 'b' ? 'Frage' : a;
+  const kopf = `<span class="art" style="background:var(--${f});${f === 'y' ? 'color:var(--text)' : ''}">${NAME[f]} · ${art}</span>`;
+  const wertung = `<div class="reihe"><button class="ja" data-w="1">✓ Geschafft</button><button class="nein" data-w="0">✗ Nicht geschafft</button></div>`;
+  const zeichnen = a === 'Zeichnen' || a === 'Blind zeichnen';
+
+  if (f === 'b') {
+    dialog(`${kopf}<p class="hinweis">Jemand aus einem anderen Team liest vor.</p><div class="gross">${a}</div>
+      <div class="gross" id="loesung" hidden>👉 ${b}</div><div class="reihe"><button id="zeig">Lösung zeigen</button></div>${wertung}`);
+  } else if (f === 'r' || f === 'g' || a === 'Erklären') {
+    const sek = f === 'g' ? 90 : 60;
+    dialog(`${kopf}<p class="hinweis">Nur eine Person aus dem Team schaut hin.${
+      a === 'Blind zeichnen' ? ' Gezeichnet wird mit geschlossenen Augen.' : a === 'Kneten' ? ' Ihr braucht Knete.' : ''}</p>
+      <button id="halten">👆 Gedrückt halten, um den Begriff zu sehen</button>
+      <div id="uhr">${sek}</div><div class="reihe"><button class="an" id="uhrstart">⏱ Zeit starten</button>${
+      zeichnen ? '<button id="leer">Blatt leeren</button>' : ''}</div>${zeichnen ? '<canvas></canvas>' : ''}${wertung}`);
+    halten($('#halten'), c ? `${b}<br><small>${c}</small>` : b);
+    stoppuhr(sek);
+    if (zeichnen) malflaeche($('canvas'));
+  } else {
+    const telepathie = a === 'Telepathie';
+    dialog(`${kopf}<div class="gross">${b}</div>
+      ${telepathie ? `<p class="hinweis">${c}</p>` : `<p class="hinweis">${a === 'Schätzen' ? 'Einigt euch auf eine Zahl.' : 'Was ist gemeint?'}</p>
+      <div class="gross" id="loesung" hidden>👉 ${c}</div><div class="reihe"><button id="zeig">Lösung zeigen</button></div>`}${wertung}`);
+  }
+  if ($('#zeig')) $('#zeig').onclick = () => { $('#loesung').hidden = false; $('#zeig').hidden = true; };
+  d.querySelectorAll('[data-w]').forEach(e => e.onclick = () => fertig(f, e.dataset.w === '1'));
+}
+
+function halten(knopf, inhalt) {
+  const text = knopf.innerHTML;
+  const auf = e => { e.preventDefault(); knopf.innerHTML = inhalt; };
+  const ab = () => { knopf.innerHTML = text; };
+  knopf.onpointerdown = auf;
+  knopf.onpointerup = knopf.onpointercancel = knopf.onpointerleave = knopf.onblur = ab;
+  knopf.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') auf(e); };
+  knopf.onkeyup = ab;
+}
+
+function stoppuhr(sek) {
+  clearInterval(uhr);
+  $('#uhrstart').onclick = () => {
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    const ton = new Audio(); // muss beim Antippen entstehen (iOS)
+    const ende = Date.now() + sek * 1000;
+    $('#uhrstart').disabled = true;
+    clearInterval(uhr);
+    uhr = setInterval(() => {
+      const rest = Math.max(0, Math.ceil((ende - Date.now()) / 1000));
+      $('#uhr').textContent = rest || '⏰ Zeit um!';
+      if (rest) return;
+      clearInterval(uhr);
+      const o = ton.createOscillator();
+      o.connect(ton.destination); o.frequency.value = 660; o.start(); o.stop(ton.currentTime + .8);
+    }, 250);
+  };
+}
+
+function malflaeche(c) {
+  const k = c.getContext('2d');
+  const leeren = () => {
+    c.width = c.clientWidth * devicePixelRatio; c.height = c.clientHeight * devicePixelRatio;
+    k.lineWidth = 5 * devicePixelRatio; k.lineCap = k.lineJoin = 'round'; k.strokeStyle = '#1d1836';
+  };
+  leeren();
+  $('#leer').onclick = leeren;
+  const punkt = e => [e.offsetX * c.width / c.clientWidth, e.offsetY * c.height / c.clientHeight];
+  let alt = null;
+  const strich = p => { k.beginPath(); k.moveTo(...alt); k.lineTo(...p); k.stroke(); alt = p; };
+  c.onpointerdown = e => { c.setPointerCapture(e.pointerId); alt = punkt(e); strich(alt); };
+  c.onpointermove = e => { if (alt) strich(punkt(e)); };
+  c.onpointerup = c.onpointercancel = () => alt = null;
+}
+
+if (s) { zeichne(); if (s.sieger !== null) ende(); else bereit(); } else start();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
