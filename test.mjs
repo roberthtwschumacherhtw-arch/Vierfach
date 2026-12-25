@@ -15,13 +15,17 @@ for (const f of FARBEN) {
   for (const k of KARTEN[f]) assert.ok(k.length === (f === 'b' ? 3 : 2) && k.every(Boolean), 'kaputte Karte ' + k);
 }
 
-for (const [anzahl, mindestFarben] of [[4, 3], [6, 4], [8, 4]]) {
+for (const [anzahl, mindestFarben] of [[4, 3], [6, 3], [8, 4]]) {
   for (let i = 0; i < 200; i++) {
     const mengen = Object.values(neuesSpiel(['A', 'B'], anzahl).teams[0].ziel);
     assert.equal(mengen.reduce((a, b) => a + b), anzahl);
     assert.ok(mengen.filter(Boolean).length >= mindestFarben, 'zu wenig Farben bei ' + anzahl);
   }
 }
+
+// bei 6 Marken kommen alle vier Muster vor
+const muster = new Set(Array.from({ length: 400 }, () => Object.values(neuesSpiel(['A', 'B'], 6).teams[0].ziel).sort().join('')));
+assert.deepEqual([...muster].sort(), ['0123', '0222', '1113', '1122']);
 
 const ziel = (r, b, g, y) => ({ r, b, g, y });
 const spiel = () => {
