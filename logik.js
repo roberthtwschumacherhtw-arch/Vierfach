@@ -1,8 +1,8 @@
 // Spielregeln ohne Oberfläche (auch von test.mjs benutzt).
 const FARBEN = ['r', 'b', 'g', 'y'];
 const RAD = ['r', 'b', 'w', 'g', 'y', 's']; // w = selbst wählen, s = Team rechts wählt
-const UEBERRASCHUNGEN = ['weitergeben', 'tauschen', 'klauen'];
-const CHANCE = 0.1; // etwa jede zehnte Karte ist eine Überraschung
+const UEBERRASCHUNGEN = ['geschenk', 'risiko', 'weitergeben', 'neuekarte', 'verlust', 'tauschen', 'klauen'];
+const CHANCE = 0.2; // etwa jede fünfte Karte ist eine Überraschung
 
 // Mögliche Verteilungen je Sternzahl: bei 4 mindestens 3 Farben, bei 6 und 8 alle 4.
 const VERTEILUNGEN = {
@@ -40,15 +40,24 @@ function zugEnde(s) {
 }
 
 // Jede geschaffte Aufgabe bringt einen Stern, auch in einer Farbe, die man nicht braucht.
-function werte(s, farbe, richtig) {
-  if (richtig) s.teams[s.dran].sterne[farbe]++;
+// weg: Marke, die bei einer verlorenen Risikokarte abgegeben wird
+function werte(s, farbe, richtig, weg) {
+  const meine = s.teams[s.dran].sterne;
+  if (richtig) meine[farbe]++;
+  else if (meine[weg] > 0) meine[weg]--;
   zugEnde(s);
 }
 
 // Überraschungen: Sammelkarten wandern, die Sterne bleiben beim Team.
 function weitergeben(s) {
   const alt = s.teams.map(t => t.ziel);
-  s.teams.forEach((t, i) => t.ziel = alt[(i + alt.length - 1) % alt.length]);
+  s.teams.forEach((t, i) => t.ziel = alt[(i + 1) % alt.length]); // nach rechts
+  zugEnde(s);
+}
+
+function neueKarte(s, zufall = Math.random) {
+  const team = s.teams[s.dran];
+  team.ziel = sammelkarte(FARBEN.reduce((n, f) => n + team.ziel[f], 0), zufall);
   zugEnde(s);
 }
 
@@ -66,9 +75,11 @@ function klauen(s, i, farbe) {
   zugEnde(s);
 }
 
-function ziehe(s, farbe, anzahl, zufall = Math.random) {
-  if (s.benutzt[farbe].length >= anzahl) s.benutzt[farbe] = [];
-  const frei = [...Array(anzahl).keys()].filter(i => !s.benutzt[farbe].includes(i));
+// Zieht die Nummer einer noch nicht gespielten Karte; abgewählte Arten (s.ohne) bleiben draußen.
+function ziehe(s, farbe, karten, zufall = Math.random) {
+  const erlaubt = [...karten.keys()].filter(i => !s.ohne?.includes(karten[i][0]));
+  let frei = erlaubt.filter(i => !s.benutzt[farbe].includes(i));
+  if (!frei.length) { s.benutzt[farbe] = []; frei = erlaubt; }
   const i = frei[Math.floor(zufall() * frei.length)];
   s.benutzt[farbe].push(i);
   return i;

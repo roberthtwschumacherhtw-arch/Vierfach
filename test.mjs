@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const lies = n => readFileSync(new URL(n, import.meta.url), 'utf8');
-const namen = ['KARTEN', 'FARBEN', 'neuesSpiel', 'rechts', 'werte', 'weitergeben', 'tauschen', 'klauen', 'ziehe'];
-const { KARTEN, FARBEN, neuesSpiel, rechts, werte, weitergeben, tauschen, klauen, ziehe } =
+const namen = ['KARTEN', 'FARBEN', 'neuesSpiel', 'rechts', 'werte', 'weitergeben', 'tauschen', 'klauen', 'neueKarte', 'ziehe'];
+const { KARTEN, FARBEN, neuesSpiel, rechts, werte, weitergeben, tauschen, klauen, neueKarte, ziehe } =
   new Function(lies('fragen.js') + lies('logik.js') + `return {${namen}};`)();
 
 for (const f of FARBEN) {
+  assert.ok(new Set(KARTEN[f].map(k => k[1])).size >= 50, 'weniger als 50 Aufgaben: ' + f);
   const arten = Object.groupBy(KARTEN[f], k => k[0]);
   assert.equal(Object.keys(arten).length, 3, 'jede Farbe hat drei Aufgabenarten: ' + f);
   for (const [art, k] of Object.entries(arten)) assert.ok(k.length >= 8, 'zu wenig Karten: ' + art);
@@ -44,10 +45,27 @@ werte(s, 'b', true);
 assert.equal(s.sieger, 0);
 
 s = spiel();
-s.teams[1].sterne = ziel(1, 1, 0, 0);
-weitergeben(s); // B bekommt die Karte von A und hat sie schon voll
-assert.equal(s.sieger, 1);
-assert.deepEqual(s.teams[1].sterne, ziel(1, 1, 0, 0));
+s.teams[2].sterne = ziel(1, 1, 0, 0);
+weitergeben(s); // C bekommt die Karte von A und hat sie schon voll
+assert.equal(s.sieger, 2);
+assert.deepEqual(s.teams[2].sterne, ziel(1, 1, 0, 0));
+
+s = spiel();
+weitergeben(s); // nach rechts: A bekommt die Karte von B
+assert.deepEqual(s.teams[0].ziel, ziel(2, 2, 2, 0));
+assert.deepEqual(s.teams[2].ziel, ziel(1, 1, 0, 0));
+
+s = spiel();
+s.teams[0].sterne.y = 1;
+werte(s, 'r', false, 'y'); // Risikokarte verloren
+assert.equal(s.teams[0].sterne.y, 0);
+assert.equal(s.dran, 1);
+
+s = spiel();
+s.teams[0].ziel = ziel(2, 2, 1, 1);
+neueKarte(s);
+assert.equal(Object.values(s.teams[0].ziel).reduce((a, b) => a + b), 6);
+assert.equal(s.dran, 1);
 
 s = spiel();
 tauschen(s, 2);
@@ -59,7 +77,10 @@ s.teams[1].sterne.g = 1;
 klauen(s, 1, 'g');
 assert.deepEqual([s.teams[0].sterne.g, s.teams[1].sterne.g], [1, 0]);
 
-const gezogen = new Set(Array.from({ length: 5 }, () => ziehe(s, 'r', 5)));
+const karten = [['A'], ['A'], ['B'], ['A'], ['A'], ['A']];
+s.ohne = ['B'];
+const gezogen = new Set(Array.from({ length: 5 }, () => ziehe(s, 'r', karten)));
 assert.equal(gezogen.size, 5, 'Karte doppelt');
-assert.ok(ziehe(s, 'r', 5) < 5);
+assert.ok(!gezogen.has(2), 'abgewählte Art gezogen');
+assert.notEqual(ziehe(s, 'r', karten), 2);
 console.log('ok');

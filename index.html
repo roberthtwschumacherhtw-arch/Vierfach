@@ -2,104 +2,138 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Vierfach">
+<meta name="theme-color" content="#0e1330">
 <title>Vierfach</title>
 <style>
-  :root { --bg:#14112b; --karte:#fffaf0; --text:#1d1836;
-    --r:#e5383b; --b:#2568e8; --g:#159a5b; --y:#ffc21c; }
+  :root { --bg:#0e1330; --papier:#f7f8ff; --tinte:#111638; --leise:#e3e6f7;
+    --r:#c41432; --b:#1c4bc0; --g:#08663d; --y:#ffc400; }
   * { box-sizing:border-box; margin:0; padding:0; -webkit-user-select:none; user-select:none;
       -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
   html,body { height:100%; overflow:hidden; background:var(--bg); color:#fff;
     font-family:ui-rounded,-apple-system,"Segoe UI",sans-serif; }
-  button { font:inherit; font-weight:800; border:0; border-radius:999px; padding:.7em 1.3em;
-    background:#fff; color:var(--text); cursor:pointer; touch-action:manipulation; }
-  button:active { transform:scale(.96); }
+  h1,h2,.gross { text-wrap:balance; }
+  button { font:inherit; font-weight:800; border:3px solid transparent; border-radius:14px; min-height:48px; padding:.55em 1.1em;
+    background:#fff; color:var(--tinte); cursor:pointer; touch-action:manipulation; }
+  button:active { transform:scale(.97); }
   button:disabled { opacity:.4; }
-  button:focus-visible, input:focus-visible { outline:4px solid #7df; outline-offset:2px; }
-  .leise { background:#ffffff22; color:#fff; }
+  button:focus-visible, input:focus-visible { outline:4px solid #6ee7ff; outline-offset:2px; }
   [hidden] { display:none !important; }
+  svg.i { width:1em; height:1em; vertical-align:-.14em; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
 
-  #spiel { height:100%; display:flex; flex-direction:column; gap:10px;
-    padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left)); }
+  /* Marken: Farbe UND Symbol, damit man sie ohne Farbsehen unterscheiden kann */
+  .marke { display:inline-grid; place-items:center; width:1.7em; height:1.7em; border-radius:50%; border:3px solid var(--tinte);
+    background:var(--f); color:#fff; flex:none; }
+  .marke.y { color:var(--tinte); }
+  .marke.fehlt { background:#fff; color:var(--tinte); border-style:dashed; }
+  .r { --f:var(--r); } .b { --f:var(--b); } .g { --f:var(--g); } .y { --f:var(--y); }
+
+  #spiel { height:100%; display:flex; flex-direction:column; gap:8px;
+    padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left)); }
   header { display:flex; gap:8px; align-items:stretch; }
   #teams { flex:1; display:flex; gap:8px; min-width:0; }
-  .team { flex:1; min-width:0; text-align:left; color:#fff; border-radius:16px; padding:8px 12px; background:#ffffff14; border:3px solid transparent; }
-  .team.dran { background:#ffffff2e; border-color:#fff; }
-  .team b { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:18px; }
-  .team small { display:block; font-size:13px; font-weight:600; opacity:.85; }
-  .gesammelt { display:block; font-size:20px; line-height:1.2; }
-  .sterne { font-size:40px; letter-spacing:4px; display:block; }
+  .team { flex:1; min-width:0; text-align:left; color:#fff; padding:6px 10px; background:#1d2454; line-height:1.15; }
+  .team.dran { background:#fff; color:var(--tinte); }
   .team:disabled { opacity:1; }
-  header > button { font-size:14px; }
+  .team b { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; font-size:18px; }
+  .stand { display:flex; flex-wrap:wrap; gap:4px 8px; font-size:15px; margin:4px 0; }
+  .stand span { display:inline-flex; align-items:center; gap:3px; font-weight:800; }
+  .team.dran .marke { border-color:var(--tinte); } .team .marke { border:2px solid #fff; }
+  .team small { display:block; font-size:15px; font-weight:700; }
+  .werkzeug { display:flex; flex-direction:column; gap:6px; }
+  .werkzeug button { background:#1d2454; color:#fff; font-size:15px; min-height:44px; padding:.3em .8em; }
+  #meldung { text-align:center; font-size:26px; font-weight:800; line-height:1.2; }
+  #meldung:empty { display:none; }
 
-  #brett { flex:1; min-height:0; position:relative; display:grid; grid-template:1fr 1fr / 1fr 1fr; gap:10px; }
-  .feld { border-radius:28px; display:flex; flex-direction:column; justify-content:center; padding:4%; color:#fff; text-align:left; min-height:0; }
-  .feld:active { transform:none; }
-  .feld:disabled { opacity:1; cursor:default; }
-  .feld i { font-style:normal; font-size:min(9vw,9vh); line-height:1.1; }
-  .feld strong { font-size:min(4.2vw,5vh); }
-  .feld span { font-size:min(2.2vw,2.4vh); font-weight:600; max-width:60%; }
-  #f-r { background:linear-gradient(135deg,#ff5d5f,#c41f36); align-items:flex-start; justify-content:flex-start; }
-  #f-b { background:linear-gradient(225deg,#4d8dff,#1846b8); align-items:flex-end; justify-content:flex-start; text-align:right; }
-  #f-g { background:linear-gradient(45deg,#0c7443,#2fc47a); align-items:flex-start; justify-content:flex-end; }
-  #f-y { background:linear-gradient(315deg,#f29f05,#ffd23f); align-items:flex-end; justify-content:flex-end; text-align:right; color:var(--text); }
-  #brett.wahl .feld:disabled { opacity:.2; }
-  #brett.wahl .feld:not(:disabled) { cursor:pointer; box-shadow:inset 0 0 0 8px #fff; }
+  #brett { flex:1; min-height:0; position:relative; display:grid; grid-template:minmax(0,1fr) minmax(0,1fr) / 1fr 1fr; gap:8px; }
+  .feld { border-radius:24px; display:flex; padding:3.5%; min-height:0; background:var(--f); color:#fff; text-align:left; overflow:hidden; }
+  .feld.y { color:var(--tinte); }
+  .feld:active { transform:none; } .feld:disabled { opacity:1; cursor:default; }
+  /* Jede Beschriftung schaut zu ihrer Ecke */
+  .feld { position:relative; }
+  .feld > div { position:absolute; display:flex; flex-direction:column; align-items:center; gap:4px; text-align:center; width:max-content; translate:-50% -50%; }
+  #f-r > div { left:32%; top:42%; rotate:135deg; } #f-b > div { left:68%; top:42%; rotate:-135deg; }
+  #f-g > div { left:32%; top:58%; rotate:45deg; }  #f-y > div { left:68%; top:58%; rotate:-45deg; }
+  .feld svg.i { font-size:min(8vw,6.5vh); }
+  .feld strong { font-size:min(4.6vw,4.4vh); }
+  .feld span { font-size:clamp(15px,2.1vh,19px); font-weight:700; line-height:1.25; }
+  #brett.wahl .feld { cursor:pointer; border:8px solid #fff; }
+  .feld.getroffen { outline:8px solid #fff; outline-offset:-12px; }
 
-  #mitte { position:absolute; left:50%; top:50%; translate:-50% -50%; width:min(46vw,48vh); aspect-ratio:1; }
-  #rad { position:absolute; inset:0; border-radius:50%; border:8px solid #fff; box-shadow:0 12px 40px #0008;
-    transition:transform 2.6s cubic-bezier(.12,.7,.1,1);
-    background:conic-gradient(var(--r) 0 60deg,var(--b) 0 120deg,#fff 0 180deg,var(--g) 0 240deg,var(--y) 0 300deg,#111 0); }
-  #rad span { position:absolute; inset:0; text-align:center; padding-top:7%; font-size:min(5vw,5vh); rotate:var(--a); }
-  #zeiger { position:absolute; left:50%; top:-22px; translate:-50% 0; border:18px solid transparent; border-top:34px solid #fff; filter:drop-shadow(0 3px 3px #0008); z-index:1; }
-  #drehen { position:absolute; inset:29%; border-radius:50%; padding:0; border:6px solid var(--text); font-size:min(3vw,3vh); }
+  #mitte { position:absolute; left:50%; top:50%; translate:-50% -50%; width:min(46vw,46vh); aspect-ratio:1; }
+  #rad { position:absolute; inset:0; width:100%; height:100%; border-radius:50%; filter:drop-shadow(0 12px 18px #0009);
+    transition:transform 2.6s cubic-bezier(.12,.7,.1,1); }
+  #zeiger { position:absolute; left:50%; top:-22px; translate:-50% 0; border:20px solid transparent; border-top:38px solid #fff; z-index:1; }
+  #drehen { position:absolute; inset:29%; border-radius:50%; padding:0; border:7px solid var(--tinte); font-size:min(3.6vw,3.2vh); }
   #drehen:disabled { opacity:1; }
-  #meldung { position:absolute; left:50%; bottom:10px; translate:-50% 0; background:var(--karte); color:var(--text);
-    padding:10px 22px; border-radius:999px; font-weight:800; font-size:20px; text-align:center; width:max-content; max-width:94%; box-shadow:0 6px 20px #0007; }
 
-  dialog { margin:auto; width:min(760px,94vw); max-height:94vh; overflow:auto; border:0; border-radius:28px; padding:24px;
-    background:var(--karte); color:var(--text); text-align:center; }
-  dialog::backdrop { background:#0b0919e6; }
-  dialog h1 { font-size:44px; } dialog h2 { font-size:28px; }
-  .art { display:inline-block; padding:.3em 1em; border-radius:999px; color:#fff; font-weight:800; }
-  .gross { font-size:min(6vw,40px); font-weight:800; margin:20px 0; line-height:1.2; }
-  .hinweis { font-size:17px; margin:10px 0; opacity:.8; }
-  .reihe { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:16px; }
-  dialog button { background:#e9e4f5; font-size:19px; }
-  dialog button.ja { background:#0f7a47; color:#fff; }
-  dialog button.nein { background:#c41f36; color:#fff; }
-  dialog button.an { background:var(--text); color:#fff; }
-  #halten { width:100%; border-radius:20px; min-height:120px; font-size:24px; margin:12px 0; touch-action:none; }
-  #uhr { font-size:44px; font-weight:900; font-variant-numeric:tabular-nums; }
-  canvas { width:100%; height:26vh; background:#fff; border:3px solid var(--text); border-radius:16px; touch-action:none; margin-top:10px; }
-  input { font:inherit; font-size:20px; padding:.5em .8em; border-radius:14px; border:2px solid #c9c2de; width:min(320px,80vw); display:block; margin:8px auto; -webkit-user-select:text; user-select:text; }
-  @media (prefers-reduced-motion:reduce) { #rad { transition:none; } }
+  /* quadratisch begrenzt, damit sich die Karte zu jeder Tischseite drehen lässt */
+  dialog { margin:auto; width:min(760px,94vmin); max-width:94vmin; max-height:94vmin; overflow:auto; border:10px solid var(--f,var(--tinte)); border-radius:28px;
+    padding:16px 22px 22px; background:var(--papier); color:var(--tinte); text-align:center; transition:rotate .35s ease-out; }
+  dialog::backdrop { background:#080b20ee; }
+  .leiste { position:absolute; top:10px; right:12px; }
+  h1, h2 { padding:0 130px; } dialog > .art:first-of-type { margin-top:8px; }
+  .kompakt .hinweis { font-size:22px; margin:4px 0; } .kompakt .geheim { min-height:56px; } .kompakt .halten { min-height:60px; } .kompakt .wertung { margin-top:14px; } .kompakt > .reihe:last-child { margin-top:8px; }
+  .art { display:inline-flex; gap:.4em; align-items:center; padding:.3em 1em; border-radius:12px; background:var(--f,var(--tinte)); color:#fff; font-weight:800; font-size:19px; }
+  .y .art, dialog.y .art { color:var(--tinte); }
+  h1 { font-size:40px; margin:10px 0; } h2 { font-size:30px; margin:8px 0; }
+  .gross { font-size:min(6.4vmin,44px); font-weight:800; margin:14px 0; line-height:1.15; }
+  .hinweis { font-size:22px; font-weight:600; margin:8px 0; line-height:1.3; }
+  .reihe { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-top:14px; }
+  .wertung { gap:40px; margin-top:28px; }
+  dialog button { background:var(--leise); font-size:20px; }
+  dialog button.ja { background:var(--g); color:#fff; }
+  dialog button.nein { background:var(--r); color:#fff; }
+  dialog button.an { background:var(--tinte); color:#fff; }
+  dialog button[aria-pressed="true"] { background:var(--tinte); color:#fff; }
+  .geheim { min-height:84px; display:grid; place-items:center; font-size:min(7vmin,48px); font-weight:900; line-height:1.15; }
+  .halten { width:100%; min-height:76px; touch-action:none; }
+  .uhr { display:flex; gap:12px; align-items:center; margin-top:12px; }
+  .balken { flex:1; height:34px; border-radius:10px; background:var(--leise); overflow:hidden; }
+  .balken i { display:block; height:100%; width:100%; background:var(--g); transform-origin:left; }
+  .uhr b { font-size:36px; min-width:2.4em; font-variant-numeric:tabular-nums; }
+  .eilig .balken i { background:var(--r); } .eilig b { color:var(--r); }
+  dialog.um { animation:um .5s 4 alternate; } @keyframes um { to { background:var(--y); } }
+  canvas { display:block; height:26vmin; aspect-ratio:16/9; max-width:100%; margin:10px auto 0; background:#fff; border:3px solid var(--tinte); border-radius:14px; touch-action:none; }
+  .karte { display:grid; grid-template-columns:repeat(2,auto); justify-content:center; gap:8px; font-size:22px; }
+  .karte div { display:flex; align-items:center; gap:6px; padding:10px 14px; border-radius:14px; background:var(--f); color:#fff; }
+  .karte div.y { color:var(--tinte); }
+  .karte .marke:not(.fehlt) { border-color:#fff; } .karte .y .marke:not(.fehlt) { border-color:var(--tinte); }
+  .karte b { font-size:18px; text-align:left; margin-right:4px; min-width:5.5em; }
+  .zeile { display:flex; gap:10px; align-items:center; justify-content:center; flex-wrap:wrap; margin-top:10px; font-size:20px; }
+  .zeile > b { min-width:8em; text-align:right; }
+  input[type=text] { font:inherit; font-size:20px; padding:.4em .8em; border-radius:12px; border:2px solid #8a90b8; width:min(320px,70%); display:block; margin:8px auto; background:#fff; color:var(--tinte); -webkit-user-select:text; user-select:text; }
+  label { display:inline-flex; gap:10px; align-items:center; font-size:20px; min-height:44px; } label input { width:26px; height:26px; }
+  .marke-logo { display:inline-grid; grid-template:1fr 1fr / 1fr 1fr; width:.9em; height:.9em; gap:3px; rotate:45deg; margin-right:.45em; }
+  .marke-logo i { background:var(--f); border-radius:4px; }
+  ol { text-align:left; padding-left:1.4em; font-size:20px; line-height:1.4; } li { margin:8px 0; }
+
+  .konfetti { position:fixed; top:-20px; width:14px; height:22px; background:var(--f); animation:fall 2.8s ease-in forwards; pointer-events:none; }
+  @keyframes fall { to { translate:0 105vh; rotate:720deg; } }
+  @media (prefers-reduced-motion:reduce) { #rad, dialog { transition:none; } .konfetti { display:none; } dialog.um { animation:none; background:var(--y); } }
 </style>
 </head>
 <body>
 <div id="spiel">
   <header>
     <div id="teams"></div>
-    <button class="leise" id="zurueck" aria-label="Letzte Wertung rückgängig">↶ Zurück</button>
-    <button class="leise" id="neu">Neues Spiel</button>
+    <div class="werkzeug"><button id="regeln">So geht’s</button><button id="zurueck">Zurück</button></div>
+    <div class="werkzeug"><button id="neu">Neues Spiel</button></div>
   </header>
+  <div id="meldung" aria-live="polite"></div>
   <main id="brett">
-    <button class="feld" id="f-r" data-f="r" disabled><i>🎭</i><strong>Vorführen</strong><span>Zeichensprache · Wer bin ich? · Summen</span></button>
-    <button class="feld" id="f-b" data-f="b" disabled><i>🧠</i><strong>Wissen</strong><span>Frage · Eins aus drei · Stimmt das?</span></button>
-    <button class="feld" id="f-g" data-f="g" disabled><i>✏️</i><strong>Gestalten</strong><span>Zeichnen · Blind · Modellieren</span></button>
-    <button class="feld" id="f-y" data-f="y" disabled><i>🔮</i><strong>Erraten</strong><span>Telepathie · Assoziation · Kennst du mich?</span></button>
+    <button class="feld r" id="f-r" data-f="r" disabled></button>
+    <button class="feld b" id="f-b" data-f="b" disabled></button>
+    <button class="feld g" id="f-g" data-f="g" disabled></button>
+    <button class="feld y" id="f-y" data-f="y" disabled></button>
     <div id="mitte">
       <div id="zeiger"></div>
-      <div id="rad" aria-hidden="true">
-        <span style="--a:30deg">🎭</span><span style="--a:90deg">🧠</span><span style="--a:150deg">⭐</span>
-        <span style="--a:210deg">✏️</span><span style="--a:270deg">🔮</span><span style="--a:330deg">😈</span>
-      </div>
+      <svg id="rad" viewBox="-100 -100 200 200" aria-hidden="true"></svg>
       <button id="drehen">DREHEN</button>
     </div>
-    <div id="meldung" aria-live="polite"></div>
   </main>
 </div>
 <dialog id="d"></dialog>
@@ -108,250 +142,362 @@
 <script src="logik.js"></script>
 <script>
 const $ = q => document.querySelector(q);
+const alle = (q, fn) => document.querySelectorAll(q).forEach(fn);
 const NAME = { r: 'Vorführen', b: 'Wissen', g: 'Gestalten', y: 'Erraten' };
-const SPEICHER = 'vierfach';
-const d = $('#d');
-let s = null, vorher = null, winkel = 0, uhr = null, beschaeftigt = false;
+const ARTEN = { r: 'Zeichensprache · Wer ist es? · Summen', b: 'Frage · Eins aus drei · Stimmt das?',
+  g: 'Zeichnen · Mit Brille · Modellieren', y: 'Telepathie · Assoziation · Kennst du mich?' };
+const PFADE = {
+  r: '<path d="M4 4h16v7a8 8 0 0 1-16 0z"/><path d="M8.5 9h.01M15.5 9h.01M8.5 13.5q3.5 3 7 0"/>',
+  b: '<path d="M8 8.5a4 4 0 1 1 6 3.4c-1.4.8-2 1.6-2 3.1"/><path d="M12 20h.01"/>',
+  g: '<path d="M4 20l1.2-4.6L16 4.6a2.4 2.4 0 0 1 3.4 3.4L8.6 18.8zM14 7l3 3"/>',
+  y: '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>',
+  w: '<path d="M5 13l4.5 4.5L19 7"/>',
+  s: '<path d="M4 9h13l-4-4M20 15H7l4 4"/>',
+  eye: '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>',
+  dreh: '<path d="M20 12a8 8 0 1 1-2.4-5.7M20 3v5h-5"/>',
+};
+const icon = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${PFADE[k]}</svg>`;
+const marke = (f, voll = true, text = NAME[f]) => `<span class="marke ${f} ${voll ? '' : 'fehlt'}" role="img" aria-label="${text}">${icon(f)}</span>`;
+const LOGO = '<span class="marke-logo" aria-hidden="true"><i class="r"></i><i class="b"></i><i class="g"></i><i class="y"></i></span>';
 
-try { s = JSON.parse(localStorage.getItem(SPEICHER)); } catch { /* kaputter Stand: neu anfangen */ }
+const ANLEITUNG = {
+  'Zeichensprache': 'Nur mit Händen und Körper. Kein Wort, kein Ton.',
+  'Wer ist es?': 'Du bist diese Person. Dein Team fragt, du antwortest nur mit Ja oder Nein.',
+  'Summen': 'Summ das Lied, bis dein Team es erkennt. Kein Text.',
+  'Zeichnen': 'Keine Buchstaben, keine Zahlen, kein Reden.',
+  'Mit Brille zeichnen': 'Setz die orange Brille auf und zeichne mit dem orangen Stift auf Papier. Dein Team rät.',
+  'Modellieren': 'Biegt den Begriff aus dem Stoffdraht. Kein Reden.',
+  'Telepathie': 'Zwei aus eurem Team schreiben geheim ein Wort dazu auf. Gleiches Wort = geschafft.',
+  'Assoziation': 'Zwei aus eurem Team schreiben geheim je drei Wörter dazu auf. Ein Treffer = geschafft.',
+  'Kennst du mich?': 'Eine Person aus eurem Team schreibt ihre Antwort geheim auf, die anderen raten.',
+};
+const SEKUNDEN = { 'Zeichensprache': 60, 'Wer ist es?': 90, 'Summen': 60, 'Zeichnen': 90, 'Mit Brille zeichnen': 90, 'Modellieren': 90 };
+const REGELN = `<ol>
+  <li><b>Ziel:</b> Jedes Team hat eine geheime Sammelkarte. Wer zuerst alle Marken darauf gesammelt hat, gewinnt.</li>
+  <li><b>Zug:</b> Rad drehen, Aufgabe lösen. Geschafft = eine Marke in der Farbe. Dann ist immer das nächste Team dran.</li>
+  <li><b>Haken:</b> Ihr wählt die Farbe selbst. <b>Tauschpfeile:</b> Das Team rechts von euch wählt für euch.</li>
+  <li><b>Überraschung:</b> Geschenkte Marke, verlorene Marke, Risikokarte, Sammelkarten nach rechts, neue Sammelkarte, Tauschen oder Klauen.</li>
+  <li><b>Sitzen:</b> reihum im Uhrzeigersinn, Team 1, 2, 3, 4. Rechts von euch sitzt das Team, das vor euch dran war.</li>
+  <li><b>Material:</b> Stift und Zettel, die orange Brille mit orangem Stift und der Stoffdraht.</li></ol>`;
+
+const d = $('#d');
+const SPEICHER = 'vierfach', EINSTELLUNG = 'vierfach-setup';
+const lies = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+const speichern = () => { try { localStorage.setItem(SPEICHER, JSON.stringify(s)); } catch { /* privater Modus */ } };
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const meldung = t => { $('#meldung').textContent = t; };
+const name = i => esc(s.teams[i].name);
+let s = lies(SPEICHER), winkel = 0, uhr = null, dreht = false, drehung = 0, ton = null, sperre = null;
+
 if (!s?.teams?.length) s = null;
 // Spielstände früherer Versionen umschreiben
 s?.teams.forEach(team => {
   team.ziel ??= { ...(team.platte?.ziel ?? s.ziel) };
   team.sterne ??= team.platte.sterne;
 });
-const speichern = () => { try { localStorage.setItem(SPEICHER, JSON.stringify(s)); } catch { /* privater Modus */ } };
-const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const meldung = t => { $('#meldung').textContent = t; };
 
-// Gesammelte Sterne sieht jeder, die Sammelkarte nur das eigene Team.
+// ---------- Brett und Rad ----------
+alle('.feld', e => {
+  const f = e.dataset.f;
+  e.innerHTML = `<div>${icon(f)}<strong>${NAME[f]}</strong><span>${ARTEN[f].replaceAll(' · ', '<br>')}</span></div>`;
+});
+$('#rad').innerHTML = RAD.map((f, i) => {
+  const p = a => `${(98 * Math.sin(a * Math.PI / 180)).toFixed(2)} ${(-98 * Math.cos(a * Math.PI / 180)).toFixed(2)}`;
+  const fuell = { w: '#fff', s: '#111638' }[f] ?? `var(--${f})`;
+  const farbe = f === 'w' || f === 'y' ? '#111638' : '#fff';
+  return `<path d="M0 0L${p(i * 60)}A98 98 0 0 1 ${p(i * 60 + 60)}Z" fill="${fuell}" stroke="#fff" stroke-width="3"/>
+    <g transform="rotate(${i * 60 + 30}) translate(-14 -88) scale(1.17)" fill="none" stroke="${farbe}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${PFADE[f]}</g>`;
+}).join('');
+
 function zeichne() {
-  $('#teams').innerHTML = s.teams.map((team, i) => {
-    const gesammelt = FARBEN.filter(f => team.sterne[f]).map(f =>
-      `<span style="color:var(--${f})" aria-label="${NAME[f]}: ${team.sterne[f]}">${'★'.repeat(team.sterne[f])}</span>`).join('');
-    return `<button class="team ${i === s.dran ? 'dran' : ''}" data-t="${i}"><b>${esc(team.name)}</b>
-      <span class="gesammelt">${gesammelt || '–'}</span><small>👁 Unsere Karte</small></button>`;
-  }).join('');
-  document.querySelectorAll('.team').forEach(e => e.onclick = () => ansehen(+e.dataset.t));
-  $('#zurueck').disabled = !vorher;
+  $('#teams').innerHTML = s.teams.map((team, i) => `<button class="team ${i === s.dran ? 'dran' : ''}" data-t="${i}" ${dreht ? 'disabled' : ''}>
+    <b>${esc(team.name)}</b>
+    <span class="stand">${FARBEN.map(f => `<span>${marke(f, team.sterne[f] > 0, `${NAME[f]}: ${team.sterne[f]}`)}${team.sterne[f]}</span>`).join('')}</span>
+    <small>${icon('eye')} Unsere Karte</small></button>`).join('');
+  alle('.team', e => e.onclick = () => ansehen(+e.dataset.t));
+  $('#zurueck').disabled = dreht || !s.vorher;
+  $('#neu').disabled = $('#regeln').disabled = dreht;
 }
 
-const karte = ({ ziel, sterne }) => `<span class="sterne">${FARBEN.flatMap(f => Array.from({ length: ziel[f] }, (_, n) =>
-  `<span style="color:var(--${f})" aria-label="${NAME[f]} ${n < sterne[f] ? 'geschafft' : 'offen'}">${n < sterne[f] ? '★' : '☆'}</span>`)).join('')}</span>`;
-
-function ansehen(i) {
-  const team = s.teams[i];
-  dialog(`<h2>Nur für ${esc(team.name)}</h2><p class="hinweis">Alle anderen schauen weg.</p>
-    <button id="halten">👆 Gedrückt halten, um eure Sammelkarte zu sehen</button>
-    <div class="reihe"><button class="an" id="ok">Fertig</button></div>`);
-  halten($('#halten'), karte(team));
-  $('#ok').onclick = zu;
+// ---------- Fenster ----------
+function dialog(html, farbe = '') {
+  clearInterval(uhr);
+  d.className = farbe;
+  d.innerHTML = `<div class="leiste"><button id="wenden" aria-label="Karte zur nächsten Tischseite drehen">${icon('dreh')} Drehen</button></div>${html}`;
+  $('#wenden').onclick = () => { drehung += 90; d.style.rotate = drehung + 'deg'; };
+  const titel = d.querySelector('h1,h2,.art');
+  if (titel) { titel.id = 'titel'; d.setAttribute('aria-labelledby', 'titel'); }
+  if (!d.open) d.showModal();
+  d.scrollTop = 0;
 }
-
-function dialog(html) { d.innerHTML = html; if (!d.open) d.showModal(); d.scrollTop = 0; }
 d.addEventListener('cancel', e => e.preventDefault());
 const zu = () => { clearInterval(uhr); d.close(); };
 
-function start() {
-  let anzahl = 2, sternzahl = 6;
-  const namen = ['Team 1', 'Team 2', 'Team 3', 'Team 4'];
-  const male = () => {
-    const wahl = (wert, aktiv, art, text) => `<button data-${art}="${wert}" class="${wert === aktiv ? 'an' : ''}">${text}</button>`;
-    dialog(`<h1>Vierfach ⭐</h1><p class="hinweis">Vier Farben, vier Aufgaben, ein iPad in der Mitte.</p>
-      <div class="reihe">${[2, 3, 4].map(n => wahl(n, anzahl, 'n', n + ' Teams')).join('')}</div>
-      ${namen.slice(0, anzahl).map((n, i) => `<input maxlength="16" value="${esc(n)}" data-i="${i}" aria-label="Name Team ${i + 1}">`).join('')}
-      <div class="reihe">${[4, 6, 8].map(n => wahl(n, sternzahl, 's', n + ' ⭐')).join('')}</div>
-      <div class="reihe"><button class="ja" id="los">Los geht’s!</button>${s ? '<button id="ab">Abbrechen</button>' : ''}</div>`);
-    d.querySelectorAll('input').forEach(e => e.oninput = () => namen[e.dataset.i] = e.value);
-    d.querySelectorAll('[data-n]').forEach(e => e.onclick = () => { anzahl = +e.dataset.n; male(); });
-    d.querySelectorAll('[data-s]').forEach(e => e.onclick = () => { sternzahl = +e.dataset.s; male(); });
-    $('#los').onclick = () => {
-      const benutzt = s?.benutzt; // Karten aus der letzten Runde nicht gleich wiederholen
-      s = neuesSpiel(namen.slice(0, anzahl).map((n, i) => n.trim() || 'Team ' + (i + 1)), sternzahl);
-      if (benutzt) s.benutzt = benutzt;
-      vorher = null; speichern(); zu(); zeichne(); bereit();
-    };
-    if (s) $('#ab').onclick = () => { zu(); if (s.sieger !== null) ende(); };
-  };
-  male();
-}
-
-function bereit() {
-  beschaeftigt = false;
-  $('#brett').classList.remove('wahl');
-  document.querySelectorAll('.feld').forEach(f => f.disabled = true);
-  $('#drehen').disabled = false;
-  meldung(`${s.teams[s.dran].name} ist dran – drehen!`);
-}
-
-$('#drehen').onclick = () => {
-  if (beschaeftigt) return;
-  beschaeftigt = true;
-  $('#drehen').disabled = $('#zurueck').disabled = $('#neu').disabled = true;
-  document.querySelectorAll('.team').forEach(e => e.disabled = true);
-  meldung('…');
-  const i = Math.floor(Math.random() * RAD.length);
-  const ziel = 360 - (i * 60 + 30) + (Math.random() * 40 - 20);
-  winkel += 1440 + ((ziel - winkel) % 360 + 360) % 360;
-  $('#rad').style.transform = `rotate(${winkel}deg)`;
-  setTimeout(() => {
-    $('#neu').disabled = false;
-    document.querySelectorAll('.team').forEach(e => e.disabled = false);
-    $('#zurueck').disabled = !vorher;
-    ergebnis(RAD[i]);
-  }, matchMedia('(prefers-reduced-motion:reduce)').matches ? 200 : 2700);
-};
-
-function ergebnis(f) {
-  if (f === 'w') return waehlen(`Weiß! ${s.teams[s.dran].name} wählt selbst.`);
-  if (f === 's') return waehlen(`Schwarz! ${s.teams[rechts(s)].name} wählt für ${s.teams[s.dran].name}.`);
-  aufgabe(f);
-}
-
-function waehlen(text) {
-  meldung(text + ' Feld antippen.');
-  $('#brett').classList.add('wahl');
-  document.querySelectorAll('.feld').forEach(e => e.disabled = false);
-}
-document.querySelectorAll('.feld').forEach(e => e.onclick = () => aufgabe(e.dataset.f));
-
-function weiter() {
-  speichern(); zu(); zeichne();
-  if (s.sieger !== null) ende(); else bereit();
-}
-
-function fertig(farbe, richtig) {
-  vorher = JSON.stringify(s);
-  werte(s, farbe, richtig);
-  weiter();
-}
-
-function ende() {
-  dialog(`<div class="gross">🏆</div><h1>${esc(s.teams[s.sieger].name)} gewinnt!</h1>${karte(s.teams[s.sieger])}
-    <div class="reihe"><button class="ja" id="nochmal">Neues Spiel</button><button id="doch">↶ Doch nicht</button></div>`);
-  $('#nochmal').onclick = start;
-  $('#doch').hidden = !vorher;
-  $('#doch').onclick = () => { zu(); rueckgaengig(); };
-}
-
-function rueckgaengig() {
-  if (!vorher) return;
-  const benutzt = s.benutzt;
-  s = JSON.parse(vorher); vorher = null;
-  s.benutzt = benutzt; // schon gesehene Karte nicht nochmal ziehen
-  speichern(); zeichne(); bereit();
-}
-$('#zurueck').onclick = rueckgaengig;
-$('#neu').onclick = start;
-
-const ANLEITUNG = {
-  'Zeichensprache': 'Erklärt den Begriff nur mit Händen und Körper. Kein Wort, kein Ton.',
-  'Wer bin ich?': 'Du bist diese Person. Dein Team stellt Ja-Nein-Fragen und muss dich erraten.',
-  'Summen': 'Summ das Lied, bis dein Team es erkennt. Kein Text.',
-  'Zeichnen': 'Nur zeichnen: keine Buchstaben, keine Zahlen, kein Reden.',
-  'Blind zeichnen': 'Zeichne mit geschlossenen Augen, dein Team rät.',
-  'Modellieren': 'Formt den Begriff aus Knete oder Pfeifenreiniger. Kein Reden.',
-  'Telepathie': 'Zwei aus eurem Team schreiben geheim ein Wort dazu auf. Gleiches Wort = geschafft.',
-  'Assoziation': 'Zwei aus eurem Team schreiben geheim je drei Wörter dazu auf. Ein Treffer = geschafft.',
-  'Kennst du mich?': 'Eine Person aus eurem Team schreibt ihre Antwort geheim auf, die anderen raten.',
-};
-const SEKUNDEN = { 'Zeichensprache': 60, 'Wer bin ich?': 90, 'Summen': 60, 'Zeichnen': 90, 'Blind zeichnen': 90, 'Modellieren': 90 };
-
-function aufgabe(f) {
-  beschaeftigt = true;
-  if (Math.random() < CHANCE) return ueberraschung(UEBERRASCHUNGEN[Math.floor(Math.random() * UEBERRASCHUNGEN.length)]);
-  const [a, b, c] = KARTEN[f][ziehe(s, f, KARTEN[f].length)];
-  speichern(); // gezogene Karte zählt auch nach Neuladen als benutzt
-  const leser = esc(s.teams[rechts(s)].name);
-  const kopf = `<span class="art" style="background:var(--${f});${f === 'y' ? 'color:var(--text)' : ''}">${NAME[f]} · ${a}</span>`;
-  const wertung = `<div class="reihe"><button class="ja" data-w="1">✓ Geschafft</button><button class="nein" data-w="0">✗ Nicht geschafft</button></div>`;
-
-  if (f === 'b') {
-    dialog(`${kopf}<p class="hinweis">${leser} liest vor.</p><div class="gross">${b}</div>
-      <div class="gross" id="loesung" hidden>👉 ${c}</div><div class="reihe"><button id="zeig">Lösung zeigen</button></div>${wertung}`);
-    $('#zeig').onclick = () => { $('#loesung').hidden = false; $('#zeig').hidden = true; };
-  } else if (f === 'y') {
-    dialog(`${kopf}<p class="hinweis">${leser} liest vor.</p><div class="gross">${b}</div><p class="hinweis">${ANLEITUNG[a]}</p>${wertung}`);
-  } else {
-    const zeichnen = a === 'Zeichnen' || a === 'Blind zeichnen';
-    dialog(`${kopf}<p class="hinweis">${ANLEITUNG[a]}<br>Hinschauen: eine Person aus eurem Team und ${leser}.</p>
-      <button id="halten">👆 Gedrückt halten, um den Begriff zu sehen</button>
-      <div id="uhr">${SEKUNDEN[a]}</div><div class="reihe"><button class="an" id="uhrstart">⏱ Zeit starten</button>${
-      zeichnen ? '<button id="leer">Blatt leeren</button>' : ''}</div>${zeichnen ? '<canvas></canvas>' : ''}${wertung}`);
-    halten($('#halten'), b);
-    stoppuhr(SEKUNDEN[a]);
-    if (zeichnen) malflaeche($('canvas'));
-  }
-  d.querySelectorAll('[data-w]').forEach(e => e.onclick = () => fertig(f, e.dataset.w === '1'));
-}
-
-function ueberraschung(typ) {
-  const gegner = s.teams.map((team, i) => ({ team, i })).filter(x => x.i !== s.dran);
-  const knopf = (text, i, f = '') => `<button data-i="${i}" data-f="${f}">${text}</button>`;
-  let titel, text, knoepfe;
-  if (typ === 'weitergeben') {
-    titel = '🔁 Weitergeben!';
-    text = 'Alle Sammelkarten wandern ein Team weiter. Die Sterne bleiben bei euch.';
-    knoepfe = knopf('Weitergeben', 0);
-  } else if (typ === 'tauschen') {
-    titel = '🔀 Tauschen!';
-    text = 'Sucht ein Team aus und tauscht mit ihm die Sammelkarte.';
-    knoepfe = gegner.map(x => knopf(esc(x.team.name), x.i)).join('');
-  } else {
-    titel = '🫳 Klauen!';
-    knoepfe = gegner.flatMap(x => FARBEN.filter(f => x.team.sterne[f]).map(f =>
-      knopf(`<span style="color:var(--${f})">★</span> ${NAME[f]} von ${esc(x.team.name)}`, x.i, f))).join('');
-    text = knoepfe ? 'Nehmt einem anderen Team einen Stern weg.' : 'Noch hat niemand einen Stern, den ihr nehmen könnt.';
-    knoepfe ||= knopf('Weiter', 0);
-  }
-  dialog(`<p class="art" style="background:var(--text)">Überraschung</p><h1>${titel}</h1><p class="gross">${text}</p><div class="reihe">${knoepfe}</div>`);
-  d.querySelectorAll('[data-i]').forEach(e => e.onclick = () => {
-    vorher = JSON.stringify(s);
-    const i = +e.dataset.i;
-    if (typ === 'weitergeben') weitergeben(s);
-    else if (typ === 'tauschen') tauschen(s, i);
-    else klauen(s, i, e.dataset.f);
-    weiter();
-  });
-}
-
-function halten(knopf, inhalt) {
-  const text = knopf.innerHTML;
-  const auf = e => { e.preventDefault(); knopf.innerHTML = inhalt; };
-  const ab = () => { knopf.innerHTML = text; };
+// Gedrückt halten: das Geheimnis erscheint ÜBER dem Finger.
+function halten(knopf, ziel, inhalt, gesehen) {
+  const auf = e => { e.preventDefault(); ziel.innerHTML = inhalt; gesehen?.(); };
+  const ab = () => { ziel.innerHTML = ''; };
   knopf.onpointerdown = auf;
   knopf.onpointerup = knopf.onpointercancel = knopf.onpointerleave = knopf.onblur = ab;
   knopf.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') auf(e); };
   knopf.onkeyup = ab;
 }
 
-function stoppuhr(sek) {
-  clearInterval(uhr);
-  $('#uhrstart').onclick = () => {
+const karte = ({ ziel, sterne }) => `<div class="karte">${FARBEN.filter(f => ziel[f]).map(f => `<div class="${f}"><b>${NAME[f]}<br>${
+  Math.min(sterne[f], ziel[f])} von ${ziel[f]}</b>${Array.from({ length: ziel[f] }, (_, n) =>
+  marke(f, n < sterne[f], `${NAME[f]} ${n < sterne[f] ? 'geschafft' : 'offen'}`)).join('')}</div>`).join('')}</div>`;
+
+function kartenFenster(i, knopfText, weiter) {
+  dialog(`<h2>Nur für ${name(i)}</h2><p class="hinweis">Nehmt das iPad hoch oder schirmt es mit der Hand ab.</p>
+    <div class="geheim" id="geheim" style="min-height:150px"></div>
+    <button class="halten" id="halten">Gedrückt halten: unsere Sammelkarte</button>
+    <div class="reihe"><button class="an" id="ok">${knopfText}</button></div>`);
+  halten($('#halten'), $('#geheim'), karte(s.teams[i]));
+  $('#ok').onclick = weiter;
+}
+const ansehen = i => kartenFenster(i, 'Fertig', () => { zu(); zeigen(); });
+
+// ---------- Ablauf: alles, was offen ist, steht in s.offen und übersteht Neuladen ----------
+function zeigen() {
+  zeichne();
+  $('#brett').classList.remove('wahl');
+  alle('.feld', f => { f.disabled = true; f.classList.remove('getroffen'); });
+  $('#drehen').disabled = true;
+  if (s.sieger !== null) return ende();
+  const o = s.offen;
+  if (!o) {
+    zu();
+    $('#drehen').disabled = false;
+    return meldung(`Dran: ${s.teams[s.dran].name} – dreht!`);
+  }
+  if (o.typ === 'karten') {
+    meldung('Jedes Team schaut einmal auf seine Sammelkarte.');
+    const letzte = o.i === s.teams.length - 1;
+    return kartenFenster(o.i, letzte ? 'Alle gesehen – los!' : `Gesehen. Weiter zu ${name(o.i + 1)}`, () => {
+      s.offen = letzte ? null : { typ: 'karten', i: o.i + 1 };
+      speichern(); zeigen();
+    });
+  }
+  if (o.typ === 'wahl') {
+    zu();
+    meldung(o.von === 'w' ? `Haken: ${s.teams[s.dran].name} wählt selbst. Feld antippen.`
+      : `Tausch: ${s.teams[rechts(s)].name} wählt für ${s.teams[s.dran].name}. Feld antippen.`);
+    $('#brett').classList.add('wahl');
+    alle('.feld', f => f.disabled = false);
+    return;
+  }
+  meldung(`Dran: ${s.teams[s.dran].name}`);
+  if (o.typ === 'ueberraschung') return ueberraschung(o.u, o.f);
+  if (o.gescheitert) return abgeben(o.f);
+  aufgabe(o.f, o.nr);
+}
+
+// Nächste Karte (oder ab und zu eine Überraschung) für eine Farbe festlegen
+function ziehen(f, mitUeberraschung = true) {
+  const u = mitUeberraschung && Math.random() < CHANCE && UEBERRASCHUNGEN[Math.floor(Math.random() * UEBERRASCHUNGEN.length)];
+  s.offen = u && u !== 'risiko' ? { typ: 'ueberraschung', u, f }
+    : { typ: 'karte', f, nr: ziehe(s, f, KARTEN[f]), risiko: u === 'risiko' };
+}
+
+$('#drehen').onclick = () => {
+  if (dreht) return;
+  dreht = true;
+  wachbleiben();
+  const i = Math.floor(Math.random() * RAD.length), f = RAD[i];
+  if (f === 'w' || f === 's') s.offen = { typ: 'wahl', von: f };
+  else ziehen(f);
+  speichern(); // schon jetzt: Neuladen ändert das Ergebnis nicht
+  zeichne();
+  $('#drehen').disabled = true;
+  meldung('Das Rad dreht sich …');
+  const ziel = 360 - (i * 60 + 30) + (Math.random() * 40 - 20);
+  winkel += 1440 + ((ziel - winkel) % 360 + 360) % 360;
+  $('#rad').style.transform = `rotate(${winkel}deg)`;
+  setTimeout(() => {
+    $(`#f-${f}`)?.classList.add('getroffen');
+    meldung({ w: 'Haken: ihr wählt selbst!', s: 'Tausch: die anderen wählen!' }[f] ?? `${NAME[f]}!`);
+    setTimeout(() => { dreht = false; zeigen(); }, 800);
+  }, matchMedia('(prefers-reduced-motion:reduce)').matches ? 100 : 2650);
+};
+
+alle('.feld', e => e.onclick = () => {
+  const f = e.dataset.f;
+  dialog(`<p class="art">${icon(f)} ${NAME[f]}</p><h2>${NAME[f]} nehmen?</h2>
+    <div class="reihe"><button class="an" id="ja">Ja, diese Farbe</button><button id="nein">Andere Farbe</button></div>`, f);
+  $('#ja').onclick = () => { ziehen(f); speichern(); zeigen(); };
+  $('#nein').onclick = zu;
+});
+
+function merke() { s.vorher = JSON.stringify({ ...s, vorher: null }); }
+
+// Kurz zeigen, was passiert ist
+function ergebnis(titel, inhalt, farbe) {
+  speichern(); zeichne();
+  if (s.sieger !== null) return ende();
+  meldung(`Dran: ${s.teams[s.dran].name}`);
+  dialog(`<h1>${titel}</h1><p class="hinweis">${inhalt}</p>
+    <div class="reihe wertung"><button id="doch">Doch anders</button><button class="an" id="ok">Weiter: ${name(s.dran)}</button></div>`, farbe);
+  $('#ok').onclick = zeigen;
+  $('#doch').onclick = rueckgaengig;
+}
+
+function werten(f, richtig, weg) {
+  if (!richtig && !weg && s.offen.risiko && FARBEN.some(x => s.teams[s.dran].sterne[x])) {
+    s.offen.gescheitert = true;
+    speichern(); return zeigen();
+  }
+  merke();
+  const team = name(s.dran);
+  s.offen = null;
+  werte(s, f, richtig, weg);
+  ergebnis(richtig ? `${marke(f)} Geschafft!` : 'Leider nicht.', richtig ? `${team} bekommt eine Marke ${NAME[f]}.`
+    : weg ? `${team} wirft eine Marke ${NAME[weg]} weg.` : `Keine Marke für ${team}.`, f);
+}
+
+function abgeben(f) {
+  const t = s.teams[s.dran];
+  dialog(`<p class="art">Risikokarte verloren</p><h1>Eine Marke muss weg</h1><p class="hinweis">${name(s.dran)} sucht aus, welche.</p>
+    <div class="reihe">${FARBEN.filter(x => t.sterne[x]).map(x => `<button data-weg="${x}">${marke(x)} ${NAME[x]} (${t.sterne[x]})</button>`).join('')}</div>`);
+  alle('[data-weg]', e => e.onclick = () => werten(f, false, e.dataset.weg));
+}
+
+function rueckgaengig() {
+  if (!s.vorher) return;
+  const benutzt = s.benutzt;
+  s = JSON.parse(s.vorher);
+  s.benutzt = benutzt;
+  speichern(); zeigen();
+}
+
+// ---------- Aufgaben ----------
+function aufgabe(f, nr) {
+  const [a, b, c] = KARTEN[f][nr] ?? KARTEN[f][0];
+  const leser = name(rechts(s));
+  const kopf = `<p class="art">${icon(f)} ${NAME[f]} · ${a}</p>${
+    s.offen.risiko ? '<p class="hinweis"><b>Risikokarte:</b> geschafft = Marke. Nicht geschafft = ihr werft eine eigene Marke weg.</p>' : ''}`;
+  const fuss = `<div class="reihe wertung"><button class="ja" data-w="1">Geschafft</button><button class="nein" data-w="0">Nicht geschafft</button></div>
+    <div class="reihe"><button id="andere">Andere Karte</button></div>`;
+  // merkt sich die Freigabe, damit nach „Doch anders“ sofort neu gewertet werden kann
+  const bereitZurWertung = () => { s.offen.frei = true; speichern(); alle('[data-w]', e => e.disabled = false); };
+
+  if (f === 'b') {
+    dialog(`${kopf}<p class="hinweis">${leser} liest vor.</p><p class="gross">${b}</p>
+      <div class="geheim" id="geheim"></div><button class="halten" id="halten">Vorleser hält gedrückt: Lösung (erst nach der Antwort)</button>${fuss}`, f);
+    alle('[data-w]', e => e.disabled = !s.offen.frei);
+    halten($('#halten'), $('#geheim'), c, bereitZurWertung);
+  } else if (f === 'y') {
+    dialog(`${kopf}<p class="hinweis">${leser} liest vor.</p><p class="gross">${b}</p><p class="hinweis">${ANLEITUNG[a]}</p>${fuss}`, f);
+  } else {
+    const zeichnen = a === 'Zeichnen';
+    dialog(`${kopf}<p class="hinweis">${ANLEITUNG[a]}<br>Hinschauen: eine Person aus eurem Team und ${leser}.</p>
+      <div class="geheim" id="geheim"></div><button class="halten" id="halten">Gedrückt halten: Begriff</button>
+      <div class="uhr"><button class="an" id="uhrstart">Start</button><div class="balken"><i></i></div><b>${SEKUNDEN[a]}</b><button id="uhrneu">Neu</button>${zeichnen ? '<button id="leer">Blatt leeren</button>' : ''}</div>
+      ${zeichnen ? '<canvas width="1280" height="720" aria-label="Zeichenfläche"></canvas>' : ''}${fuss}`, f + ' kompakt');
+    alle('[data-w]', e => e.disabled = !s.offen.frei);
+    halten($('#halten'), $('#geheim'), b);
+    stoppuhr(SEKUNDEN[a], bereitZurWertung);
+    if (zeichnen) malflaeche($('canvas'));
+  }
+  alle('[data-w]', e => e.onclick = () => werten(f, e.dataset.w === '1'));
+  $('#andere').onclick = () => { const { risiko } = s.offen; ziehen(f, false); s.offen.risiko = risiko; speichern(); zeigen(); };
+}
+
+function ueberraschung(typ, farbe) {
+  const gegner = s.teams.map((team, i) => ({ team, i })).filter(x => x.i !== s.dran);
+  const knopf = (text, i, f = '') => `<button data-i="${i}" data-f="${f}">${text}</button>`;
+  let titel, text, wahl;
+  if (typ === 'geschenk') {
+    titel = 'Geschenkt!';
+    text = `Ihr bekommt eine Marke ${NAME[farbe]}, ohne etwas zu tun.`;
+    wahl = `<div class="reihe">${knopf(`${marke(farbe)} Nehmen`, 0)}</div>`;
+  } else if (typ === 'verlust') {
+    const meine = s.teams[s.dran].sterne;
+    titel = 'Marke verloren!';
+    wahl = FARBEN.filter(x => meine[x]).map(x => knopf(`${marke(x)} ${NAME[x]} (${meine[x]})`, 0, x)).join('');
+    text = wahl ? 'Sucht aus, welche Marke ihr wegwerft.' : 'Ihr habt noch keine Marke. Glück gehabt!';
+    wahl = `<div class="reihe">${wahl || knopf('Weiter', 0)}</div>`;
+  } else if (typ === 'neuekarte') {
+    titel = 'Neue Sammelkarte!';
+    text = 'Eure Sammelkarte wird durch eine neue, zufällige ersetzt. Eure Marken bleiben.';
+    wahl = `<div class="reihe">${knopf('Neue Karte holen', 0)}</div>`;
+  } else if (typ === 'weitergeben') {
+    titel = 'Nach rechts!';
+    text = 'Alle Sammelkarten wandern ein Team nach rechts. Die Marken bleiben bei euch.';
+    wahl = `<div class="reihe">${knopf('Weitergeben', 0)}</div>`;
+  } else if (typ === 'tauschen') {
+    titel = 'Tauschen!';
+    text = 'Sucht ein Team aus und tauscht mit ihm die Sammelkarte.';
+    wahl = `<div class="reihe">${gegner.map(x => knopf(esc(x.team.name), x.i)).join('')}</div>`;
+  } else {
+    titel = 'Klauen!';
+    wahl = gegner.filter(x => FARBEN.some(f => x.team.sterne[f])).map(x => `<div class="zeile"><b>${esc(x.team.name)}</b>${
+      FARBEN.filter(f => x.team.sterne[f]).map(f => knopf(`${marke(f)} ${x.team.sterne[f]}`, x.i, f)).join('')}</div>`).join('');
+    text = wahl ? 'Nehmt einem anderen Team eine Marke weg.' : 'Noch hat niemand eine Marke, die ihr nehmen könnt.';
+    wahl ||= `<div class="reihe">${knopf('Weiter', 0)}</div>`;
+  }
+  dialog(`<p class="art">Überraschung statt Aufgabe</p><h1>${titel}</h1><p class="gross">${text}</p>
+    <p class="hinweis">Danach ist das nächste Team dran.</p>${wahl}`);
+  alle('#d [data-i]', e => e.onclick = () => {
+    merke();
+    const i = +e.dataset.i, f = e.dataset.f, wer = name(s.dran);
+    let was = 'Es ist nichts passiert.';
+    s.offen = null;
+    if (typ === 'geschenk') { werte(s, farbe, true); was = `${wer} bekommt eine Marke ${NAME[farbe]}.`; }
+    else if (typ === 'verlust') { werte(s, farbe, false, f); if (f) was = `${wer} wirft eine Marke ${NAME[f]} weg.`; }
+    else if (typ === 'neuekarte') { neueKarte(s); was = `${wer} hat eine neue Sammelkarte. Schaut vor eurem Zug nach!`; }
+    else if (typ === 'weitergeben') { weitergeben(s); was = 'Die Sammelkarten sind gewandert. Schaut vor eurem Zug nach!'; }
+    else if (typ === 'tauschen') { tauschen(s, i); was = `${wer} und ${name(i)} haben die Sammelkarten getauscht.`; }
+    else { klauen(s, i, f); if (f) was = `${wer} hat ${name(i)} eine Marke ${NAME[f]} geklaut.`; }
+    ergebnis(titel, was);
+  });
+}
+
+// ---------- Uhr, Ton, Zeichnen ----------
+function piep(hz, dauer) {
+  if (!ton) return;
+  const o = ton.createOscillator();
+  o.connect(ton.destination); o.frequency.value = hz; o.start(); o.stop(ton.currentTime + dauer);
+}
+
+function stoppuhr(sek, gestartet) {
+  let rest = sek * 1000, bis = 0, letzte = sek;
+  const knopf = $('#uhrstart'), zahl = d.querySelector('.uhr b'), balken = d.querySelector('.balken i'), zeile = d.querySelector('.uhr');
+  const male = () => {
+    const sekunden = Math.ceil(rest / 1000);
+    zahl.textContent = sekunden;
+    balken.style.transform = `scaleX(${rest / (sek * 1000)})`;
+    zeile.classList.toggle('eilig', sekunden <= 10);
+    return sekunden;
+  };
+  const halt = () => { clearInterval(uhr); bis = 0; knopf.textContent = 'Weiter'; };
+  knopf.onclick = () => {
     const Audio = window.AudioContext || window.webkitAudioContext;
-    const ton = new Audio(); // muss beim Antippen entstehen (iOS)
-    const ende = Date.now() + sek * 1000;
-    $('#uhrstart').disabled = true;
-    clearInterval(uhr);
+    if (Audio) { ton ??= new Audio(); ton.resume(); } // muss beim Antippen passieren (iOS)
+    gestartet();
+    if (bis) return halt();
+    d.classList.remove('um');
+    bis = Date.now() + rest;
+    knopf.textContent = 'Pause';
     uhr = setInterval(() => {
-      const rest = Math.max(0, Math.ceil((ende - Date.now()) / 1000));
-      $('#uhr').textContent = rest || '⏰ Zeit um!';
+      rest = Math.max(0, bis - Date.now());
+      const sekunden = male();
+      if (sekunden !== letzte && sekunden <= 5 && sekunden > 0) piep(440, .1);
+      letzte = sekunden;
       if (rest) return;
       clearInterval(uhr);
-      const o = ton.createOscillator();
-      o.connect(ton.destination); o.frequency.value = 660; o.start(); o.stop(ton.currentTime + .8);
-    }, 250);
+      knopf.disabled = true;
+      zahl.innerHTML = '<span role="alert">Zeit um!</span>';
+      d.classList.add('um');
+      piep(660, 1);
+    }, 200);
   };
+  $('#uhrneu').onclick = () => { halt(); rest = sek * 1000; knopf.textContent = 'Start'; knopf.disabled = false; d.classList.remove('um'); male(); };
 }
 
 function malflaeche(c) {
   const k = c.getContext('2d');
-  const leeren = () => {
-    c.width = c.clientWidth * devicePixelRatio; c.height = c.clientHeight * devicePixelRatio;
-    k.lineWidth = 5 * devicePixelRatio; k.lineCap = k.lineJoin = 'round'; k.strokeStyle = '#1d1836';
-  };
-  leeren();
-  $('#leer').onclick = leeren;
+  k.lineWidth = 9; k.lineCap = k.lineJoin = 'round'; k.strokeStyle = '#111638';
+  $('#leer').onclick = () => k.clearRect(0, 0, c.width, c.height);
   const punkt = e => [e.offsetX * c.width / c.clientWidth, e.offsetY * c.height / c.clientHeight];
   let alt = null;
   const strich = p => { k.beginPath(); k.moveTo(...alt); k.lineTo(...p); k.stroke(); alt = p; };
@@ -360,7 +506,88 @@ function malflaeche(c) {
   c.onpointerup = c.onpointercancel = () => alt = null;
 }
 
-if (s) { zeichne(); if (s.sieger !== null) ende(); else bereit(); } else start();
+// Bildschirm anlassen, solange gespielt wird
+async function wachbleiben() {
+  try { if (!sperre || sperre.released) sperre = await navigator.wakeLock?.request('screen'); } catch { /* nicht verfügbar */ }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && s) wachbleiben(); });
+
+// ---------- Sieg, Start, Regeln ----------
+function ende() {
+  zeichne();
+  const t = s.teams[s.sieger];
+  meldung(`${t.name} gewinnt!`);
+  dialog(`<h1>${LOGO}${esc(t.name)} gewinnt!</h1><p class="hinweis">Alle Marken der Sammelkarte sind voll.</p>
+    ${karte(t)}
+    ${s.teams.map((team, i) => i === s.sieger ? '' : `<h2>${esc(team.name)}</h2>${karte(team)}`).join('')}
+    <div class="reihe wertung"><button class="ja" id="revanche">Revanche</button><button id="nochmal">Neues Spiel</button><button id="doch">Doch nicht</button></div>`);
+  d.scrollTop = 0;
+  $('#revanche').onclick = () => neu(s.teams.map(x => x.name), lies(EINSTELLUNG)?.sterne ?? 6, s.ohne);
+  $('#nochmal').onclick = start;
+  $('#doch').hidden = !s.vorher;
+  $('#doch').onclick = rueckgaengig;
+  for (let i = 0; i < 60; i++) {
+    const k = document.createElement('i');
+    k.className = 'konfetti ' + FARBEN[i % 4];
+    k.style.left = Math.random() * 100 + '%';
+    k.style.animationDelay = Math.random() + 's';
+    k.onanimationend = () => k.remove();
+    d.append(k);
+  }
+}
+
+function neu(namen, sterne, ohne) {
+  const benutzt = s?.benutzt; // Karten aus der letzten Runde nicht gleich wiederholen
+  s = neuesSpiel(namen, sterne);
+  if (benutzt) s.benutzt = benutzt;
+  s.ohne = ohne ?? [];
+  s.offen = { typ: 'karten', i: 0 };
+  speichern(); wachbleiben(); zeigen();
+}
+
+function start() {
+  const alt = lies(EINSTELLUNG);
+  let anzahl = alt?.anzahl ?? 2, sterne = alt?.sterne ?? 6, knete = alt?.knete ?? true, stift = alt?.stift ?? true, brille = alt?.brille ?? true;
+  const namen = [0, 1, 2, 3].map(i => alt?.namen?.[i] ?? 'Team ' + (i + 1));
+  const male = () => {
+    const wahl = (wert, aktiv, art, text) => `<button data-${art}="${wert}" aria-pressed="${wert === aktiv}">${text}</button>`;
+    dialog(`<h1>${LOGO}Vierfach</h1>
+      <div class="reihe">${[2, 3, 4].map(n => wahl(n, anzahl, 'n', n + ' Teams')).join('')}</div>
+      <p class="hinweis">Setzt euch im Uhrzeigersinn in dieser Reihenfolge.</p>
+      ${namen.slice(0, anzahl).map((n, i) => `<input type="text" maxlength="16" value="${esc(n)}" data-i="${i}" aria-label="Name Team ${i + 1}">`).join('')}
+      <div class="reihe">${[4, 6, 8].map(n => wahl(n, sterne, 's', n + ' Marken')).join('')}</div>
+      <p class="hinweis">Was habt ihr da? Ohne Haken spielt ihr ohne diese Aufgaben.</p>
+      <div class="reihe">${[['knete', knete, 'Stoffdraht zum Modellieren'], ['stift', stift, 'Oranger Stift'], ['brille', brille, 'Orange Brille']]
+        .map(([id, an, text]) => `<label><input type="checkbox" id="${id}" ${an ? 'checked' : ''}> ${text}</label>`).join('')}</div>
+      <p class="hinweis">Zum Zeichnen mit Brille braucht ihr Stift und Brille. Für Erraten immer Stift und Zettel.</p>
+      <div class="reihe wertung"><button class="ja" id="los">Los geht’s!</button><button id="hilfe">So geht’s</button>${s ? '<button id="ab">Abbrechen</button>' : ''}</div>`);
+    alle('#d input[type=text]', e => e.oninput = () => namen[e.dataset.i] = e.value);
+    alle('#d [data-n]', e => e.onclick = () => { anzahl = +e.dataset.n; male(); });
+    alle('#d [data-s]', e => e.onclick = () => { sterne = +e.dataset.s; male(); });
+    $('#knete').onchange = e => knete = e.target.checked;
+    $('#stift').onchange = e => stift = e.target.checked;
+    $('#brille').onchange = e => brille = e.target.checked;
+    $('#hilfe').onclick = () => hilfe(male);
+    $('#los').onclick = () => {
+      try { localStorage.setItem(EINSTELLUNG, JSON.stringify({ anzahl, sterne, knete, stift, brille, namen })); } catch { /* privater Modus */ }
+      neu(namen.slice(0, anzahl).map((n, i) => n.trim() || 'Team ' + (i + 1)), sterne,
+        [...(knete ? [] : ['Modellieren']), ...(stift && brille ? [] : ['Mit Brille zeichnen'])]);
+    };
+    if (s) $('#ab').onclick = () => { zu(); zeigen(); };
+  };
+  male();
+}
+
+function hilfe(zurueck) {
+  dialog(`<h2>So geht’s</h2>${REGELN}<div class="reihe"><button class="an" id="ok">Verstanden</button></div>`);
+  $('#ok').onclick = zurueck;
+}
+
+$('#zurueck').onclick = rueckgaengig;
+$('#neu').onclick = start;
+$('#regeln').onclick = () => hilfe(() => { zu(); zeigen(); });
+
+if (s) zeigen(); else start();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
 </script>
 </body>
