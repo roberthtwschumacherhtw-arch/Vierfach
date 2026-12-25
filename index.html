@@ -98,6 +98,7 @@
   .eilig .balken i { background:var(--r); } .eilig b { color:var(--r); }
   dialog.um { animation:um .5s 4 alternate; } @keyframes um { to { background:var(--y); } }
   canvas { display:block; height:26vmin; aspect-ratio:16/9; min-width:0; background:#fff; border:3px solid var(--tinte); border-radius:14px; touch-action:none; }
+  canvas:not(.frei) { opacity:.35; }
   .mal { display:flex; gap:12px; justify-content:center; align-items:center; margin-top:10px; }
   .farben, .stifte { display:grid; gap:6px; flex:none; } .farben { grid-template-columns:repeat(3,44px); justify-items:center; } .farben .farbe:only-child { grid-column:2; width:44px; } .stifte { grid-template-columns:repeat(2,52px); }
   .mal button { min-height:44px; height:44px; padding:0; display:grid; place-items:center; font-size:24px; }
@@ -483,6 +484,7 @@ function stoppuhr(sek, gestartet) {
     const Audio = window.AudioContext || window.webkitAudioContext;
     if (Audio) { ton ??= new Audio(); ton.resume(); } // muss beim Antippen passieren (iOS)
     gestartet();
+    d.querySelector('canvas')?.classList.add('frei'); // gemalt wird erst ab Start
     if (bis) return halt();
     d.classList.remove('um');
     bis = Date.now() + rest;
@@ -500,7 +502,7 @@ function stoppuhr(sek, gestartet) {
       piep(660, 1);
     }, 200);
   };
-  $('#uhrneu').onclick = () => { halt(); rest = sek * 1000; knopf.textContent = 'Start'; knopf.disabled = false; d.classList.remove('um'); male(); };
+  $('#uhrneu').onclick = () => { halt(); rest = sek * 1000; knopf.textContent = 'Start'; knopf.disabled = false; d.classList.remove('um'); d.querySelector('canvas')?.classList.remove('frei'); male(); };
 }
 
 const FARBSTIFTE = [['Schwarz', '#111638'], ['Rot', '#e02b3c'], ['Blau', '#2568e8'], ['Grün', '#159a5b'], ['Gelb', '#ffc400'],
@@ -555,6 +557,7 @@ function malflaeche(c) {
     k.beginPath(); k.moveTo(...alt); k.lineTo(...p); k.stroke(); alt = p;
   };
   c.onpointerdown = e => {
+    if (!c.classList.contains('frei')) return;
     const p = punkt(e);
     merken();
     if (eimer) return fuellen(k, Math.min(Math.max(p[0], 0), c.width - 1), Math.min(Math.max(p[1], 0), c.height - 1), farbe);
