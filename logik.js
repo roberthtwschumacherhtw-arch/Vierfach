@@ -4,10 +4,10 @@ const RAD = ['r', 'b', 'w', 'g', 'y', 's']; // w = selbst wählen, s = Team rech
 const UEBERRASCHUNGEN = ['geschenk', 'risiko', 'weitergeben', 'neuekarte', 'verlust', 'tauschen', 'klauen'];
 const CHANCE = 0.2; // etwa jede fünfte Karte ist eine Überraschung
 
-// Mögliche Verteilungen je Sternzahl: bei 4 und 6 mindestens 3 Farben, bei 8 alle 4.
+// Mögliche Verteilungen je Sternzahl: immer alle 4 Farben, jede Kategorie muss also gespielt werden.
 const VERTEILUNGEN = {
-  4: [[1, 1, 1, 1], [2, 1, 1, 0]],
-  6: [[2, 2, 1, 1], [3, 1, 1, 1], [2, 2, 2, 0], [3, 2, 1, 0]],
+  4: [[1, 1, 1, 1]],
+  6: [[2, 2, 1, 1], [3, 1, 1, 1]],
   8: [[2, 2, 2, 2], [3, 2, 2, 1], [3, 3, 1, 1]],
 };
 
