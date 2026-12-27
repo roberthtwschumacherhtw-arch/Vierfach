@@ -87,4 +87,8 @@ const gezogen = new Set(Array.from({ length: 5 }, () => ziehe(s, 'r', karten)));
 assert.equal(gezogen.size, 5, 'Karte doppelt');
 assert.ok(!gezogen.has(2), 'abgewählte Art gezogen');
 assert.notEqual(ziehe(s, 'r', karten), 2);
+s = neuesSpiel(['A', 'B', 'C', 'D', 'E']);
+assert.equal(rechts(s), 4);
+for (let i = 0; i < 5; i++) werte(s, 'r', false);
+assert.equal(s.dran, 0);
 console.log('ok');

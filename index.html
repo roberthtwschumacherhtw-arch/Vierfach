@@ -59,7 +59,7 @@
   #f-g > div { left:32%; top:58%; rotate:45deg; }  #f-y > div { left:68%; top:58%; rotate:-45deg; }
   .feld svg.i { font-size:min(8vw,6.5vh); }
   .feld strong { font-size:min(4.6vw,4.4vh); }
-  .feld span { font-size:clamp(15px,2.1vh,19px); font-weight:700; line-height:1.25; }
+  .feld strong ~ span { font-size:clamp(15px,2.1vh,19px); font-weight:700; line-height:1.25; }
   #brett.wahl .feld { cursor:pointer; border:8px solid #fff; }
   .feld.getroffen { outline:8px solid #fff; outline-offset:-12px; }
 
@@ -69,6 +69,12 @@
   #zeiger { position:absolute; left:50%; top:-22px; translate:-50% 0; border:20px solid transparent; border-top:38px solid #fff; z-index:1; }
   #drehen { position:absolute; inset:29%; border-radius:50%; padding:0; border:7px solid var(--tinte); font-size:min(3.6vw,3.2vh); }
   #drehen:disabled { opacity:1; }
+  /* eigener Würfel: statt Rad nur Krone und Totenkopf in der Mitte, Augenzahlen auf den Feldern */
+  #wurf { position:absolute; inset:18% 8%; display:flex; flex-direction:column; gap:8px; }
+  #wurf button { flex:1; border:7px solid var(--tinte); font-size:min(4vw,3.4vh); }
+  #wurf button:last-child { background:#000; color:#fff; } #wurf button:disabled { opacity:.55; }
+  .feld .zahl { display:none; } .wuerfel .feld .zahl { display:inline; font-size:min(8vw,6.5vh); margin-right:.25em; vertical-align:-.14em; }
+  .wuerfel #rad, .wuerfel #zeiger, .wuerfel #drehen, #brett:not(.wuerfel) #wurf { display:none; }
 
   /* quadratisch begrenzt, damit sich die Karte zu jeder Tischseite drehen lässt */
   dialog { margin:auto; width:min(760px,94vmin); max-width:94vmin; max-height:94vmin; overflow:auto; border:10px solid var(--f,var(--tinte)); border-radius:28px;
@@ -139,6 +145,7 @@
       <div id="zeiger"></div>
       <svg id="rad" viewBox="-100 -100 200 200" aria-hidden="true"></svg>
       <button id="drehen">DREHEN</button>
+      <div id="wurf"><button data-wurf="w"></button><button data-wurf="s"></button></div>
     </div>
   </main>
 </div>
@@ -184,10 +191,10 @@ const ANLEITUNG = {
 const SEKUNDEN = { 'Zeichensprache': 60, 'Wer ist es?': 90, 'Summen': 60, 'Zeichnen': 45, 'Mit Brille zeichnen': 45, 'Modellieren': 45 };
 const REGELN = `<ol>
   <li><b>Ziel:</b> Jedes Team hat eine geheime Sammelkarte. Wer zuerst alle Marken darauf gesammelt hat, gewinnt.</li>
-  <li><b>Zug:</b> Rad drehen, Aufgabe lösen. Geschafft = eine Marke in der Farbe. Dann ist immer das nächste Team dran.</li>
+  <li><b>Zug:</b> Rad drehen oder selbst würfeln (1 Vorführen, 2 Wissen, 3 Krone, 4 Gestalten, 5 Erraten, 6 Totenkopf), Aufgabe lösen. Geschafft = eine Marke in der Farbe. Dann ist immer das nächste Team dran.</li>
   <li><b>Krone:</b> Glück gehabt, ihr wählt die Farbe selbst. <b>Totenkopf:</b> Pech, das Team rechts von euch wählt für euch.</li>
   <li><b>Überraschung:</b> Geschenkte Marke, verlorene Marke, Risikokarte, Sammelkarten nach rechts, neue Sammelkarte, Tauschen oder Klauen.</li>
-  <li><b>Sitzen:</b> reihum im Uhrzeigersinn, Team 1, 2, 3, 4. Rechts von euch sitzt das Team, das vor euch dran war.</li>
+  <li><b>Sitzen:</b> reihum im Uhrzeigersinn, Team 1, 2, 3 und so weiter. Rechts von euch sitzt das Team, das vor euch dran war.</li>
   <li><b>Material:</b> Stift und Zettel, die orange Brille mit orangem Stift und der Stoffdraht.</li></ol>`;
 
 const d = $('#d');
@@ -209,7 +216,7 @@ s?.teams.forEach(team => {
 // ---------- Brett und Rad ----------
 alle('.feld', e => {
   const f = e.dataset.f;
-  e.innerHTML = `<div>${icon(f)}<strong>${NAME[f]}</strong><span>${ARTEN[f].replaceAll(' · ', '<br>')}</span></div>`;
+  e.innerHTML = `<div><span><b class="zahl">${RAD.indexOf(f) + 1}</b>${icon(f)}</span><strong>${NAME[f]}</strong><span>${ARTEN[f].replaceAll(' · ', '<br>')}</span></div>`;
 });
 $('#rad').innerHTML = RAD.map((f, i) => {
   const p = a => `${(98 * Math.sin(a * Math.PI / 180)).toFixed(2)} ${(-98 * Math.cos(a * Math.PI / 180)).toFixed(2)}`;
@@ -218,6 +225,7 @@ $('#rad').innerHTML = RAD.map((f, i) => {
   return `<path d="M0 0L${p(i * 60)}A98 98 0 0 1 ${p(i * 60 + 60)}Z" fill="${fuell}" stroke="#fff" stroke-width="3"/>
     <g transform="rotate(${i * 60 + 30}) translate(-14 -88) scale(1.17)" fill="${f === 'w' ? 'var(--y)' : 'none'}" stroke="${farbe}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${PFADE[f]}</g>`;
 }).join('');
+alle('[data-wurf]', e => { const f = e.dataset.wurf; e.innerHTML = `${RAD.indexOf(f) + 1} · ${icon(f)}<br>${f === 'w' ? 'Krone' : 'Totenkopf'}`; });
 
 function zeichne() {
   $('#teams').innerHTML = s.teams.map((team, i) => `<button class="team ${i === s.dran ? 'dran' : ''}" data-t="${i}" ${dreht ? 'disabled' : ''}>
@@ -273,12 +281,15 @@ function zeigen() {
   $('#brett').classList.remove('wahl');
   alle('.feld', f => { f.disabled = true; f.classList.remove('getroffen'); });
   $('#drehen').disabled = true;
+  $('#brett').classList.toggle('wuerfel', !!s.wuerfel);
+  alle('[data-wurf]', e => e.disabled = true);
   if (s.sieger !== null) return ende();
   const o = s.offen;
   if (!o) {
     zu();
     $('#drehen').disabled = false;
-    return meldung(`Dran: ${s.teams[s.dran].name} – dreht!`);
+    if (s.wuerfel) alle('.feld, [data-wurf]', e => e.disabled = false);
+    return meldung(`Dran: ${s.teams[s.dran].name} – ${s.wuerfel ? 'würfelt! Ergebnis antippen.' : 'dreht!'}`);
   }
   if (o.typ === 'karten') {
     meldung('Jedes Team schaut einmal auf seine Sammelkarte.');
@@ -333,9 +344,18 @@ $('#drehen').onclick = () => {
 
 alle('.feld', e => e.onclick = () => {
   const f = e.dataset.f;
-  dialog(`<p class="art">${icon(f)} ${NAME[f]}</p><h2>${NAME[f]} nehmen?</h2>
+  const gewuerfelt = !s.offen;
+  dialog(`<p class="art">${icon(f)} ${NAME[f]}</p><h2>${NAME[f]} ${gewuerfelt ? 'gewürfelt' : 'nehmen'}?</h2>
     <div class="reihe"><button class="an" id="ja">Ja, diese Farbe</button><button id="nein">Andere Farbe</button></div>`, f);
   $('#ja').onclick = () => { ziehen(f); speichern(); zeigen(); };
+  $('#nein').onclick = zu;
+});
+
+// Krone oder Totenkopf selbst gewürfelt; Rückfrage, weil ein Fehltipp sonst nicht zurückgeht
+alle('[data-wurf]', e => e.onclick = () => {
+  const von = e.dataset.wurf, was = von === 'w' ? 'Krone' : 'Totenkopf';
+  dialog(`<h2>${was} gewürfelt?</h2><div class="reihe"><button class="an" id="ja">Ja</button><button id="nein">Nein</button></div>`);
+  $('#ja').onclick = () => { s.offen = { typ: 'wahl', von }; speichern(); wachbleiben(); zeigen(); if (von === 'w') konfetti(document.body); };
   $('#nein').onclick = zu;
 });
 
@@ -607,18 +627,20 @@ function neu(namen, sterne, ohne) {
   s = neuesSpiel(namen, sterne);
   if (benutzt) s.benutzt = benutzt;
   s.ohne = ohne ?? [];
+  s.wuerfel = lies(EINSTELLUNG)?.wuerfel ?? true;
   s.offen = { typ: 'karten', i: 0 };
   speichern(); wachbleiben(); zeigen();
 }
 
 function start() {
   const alt = lies(EINSTELLUNG);
-  let anzahl = alt?.anzahl ?? 2, sterne = alt?.sterne ?? 6, knete = alt?.knete ?? true, stift = alt?.stift ?? true, brille = alt?.brille ?? true;
-  const namen = [0, 1, 2, 3].map(i => alt?.namen?.[i] ?? 'Team ' + (i + 1));
+  let anzahl = alt?.anzahl ?? 2, sterne = alt?.sterne ?? 6, knete = alt?.knete ?? true, stift = alt?.stift ?? true, brille = alt?.brille ?? true, wuerfel = alt?.wuerfel ?? true;
+  const namen = [0, 1, 2, 3, 4].map(i => alt?.namen?.[i] ?? 'Team ' + (i + 1));
   const male = () => {
     const wahl = (wert, aktiv, art, text) => `<button data-${art}="${wert}" aria-pressed="${wert === aktiv}">${text}</button>`;
     dialog(`<h1>${LOGO}Vierfach</h1>
-      <div class="reihe">${[2, 3, 4].map(n => wahl(n, anzahl, 'n', n + ' Teams')).join('')}</div>
+      <div class="reihe">${[2, 3, 4, 5].map(n => wahl(n, anzahl, 'n', n + ' Teams')).join('')}</div>
+      <div class="reihe"><label><input type="checkbox" id="wuerfel" ${wuerfel ? 'checked' : ''}> Wir würfeln selbst (ohne Haken: Rad)</label></div>
       <p class="hinweis">Setzt euch im Uhrzeigersinn in dieser Reihenfolge.</p>
       ${namen.slice(0, anzahl).map((n, i) => `<input type="text" maxlength="16" value="${esc(n)}" data-i="${i}" aria-label="Name Team ${i + 1}">`).join('')}
       <div class="reihe">${[4, 6, 8].map(n => wahl(n, sterne, 's', n + ' Marken')).join('')}</div>
@@ -630,12 +652,13 @@ function start() {
     alle('#d input[type=text]', e => e.oninput = () => namen[e.dataset.i] = e.value);
     alle('#d [data-n]', e => e.onclick = () => { anzahl = +e.dataset.n; male(); });
     alle('#d [data-s]', e => e.onclick = () => { sterne = +e.dataset.s; male(); });
+    $('#wuerfel').onchange = e => wuerfel = e.target.checked;
     $('#knete').onchange = e => knete = e.target.checked;
     $('#stift').onchange = e => stift = e.target.checked;
     $('#brille').onchange = e => brille = e.target.checked;
     $('#hilfe').onclick = () => hilfe(male);
     $('#los').onclick = () => {
-      try { localStorage.setItem(EINSTELLUNG, JSON.stringify({ anzahl, sterne, knete, stift, brille, namen })); } catch { /* privater Modus */ }
+      try { localStorage.setItem(EINSTELLUNG, JSON.stringify({ anzahl, sterne, knete, stift, brille, wuerfel, namen })); } catch { /* privater Modus */ }
       neu(namen.slice(0, anzahl).map((n, i) => n.trim() || 'Team ' + (i + 1)), sterne,
         [...(knete ? [] : ['Modellieren']), ...(stift && brille ? [] : ['Mit Brille zeichnen'])]);
     };
