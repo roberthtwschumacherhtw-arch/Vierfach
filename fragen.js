@@ -16,7 +16,8 @@ const KARTEN = {
       'Komet (Udo Lindenberg & Apache 207)', 'Friesenjung (Ski Aggu, Joost, Otto)', 'Tattoo (Loreen)',
       'Die With a Smile (Lady Gaga & Bruno Mars)', 'Beautiful Things (Benson Boone)', 'Layla (DJ Robin & Schürze)',
       'Wackelkontakt (Oimara)', 'Anti-Hero (Taylor Swift)',
-      'Blinding Lights (The Weeknd)', 'Shape of You (Ed Sheeran)', 'Atemlos durch die Nacht (Helene Fischer)', 'Waka Waka (Shakira)', 'Levitating (Dua Lipa)',]),
+      'Blinding Lights (The Weeknd)', 'Shape of You (Ed Sheeran)', 'Atemlos durch die Nacht (Helene Fischer)', 'Waka Waka (Shakira)', 'Levitating (Dua Lipa)',
+      'Tiergeräusch: Kuh', 'Tiergeräusch: Schaf', 'Tiergeräusch: Esel', 'Tiergeräusch: Hahn', 'Tiergeräusch: Frosch', 'Tiergeräusch: Elefant', 'Tiergeräusch: Affe', 'Tiergeräusch: Löwe', 'Tiergeräusch: Eule', 'Tiergeräusch: Delfin', 'Tiergeräusch: Schlange', 'Tiergeräusch: Pferd']),
   ],
   b: [
     ...mitLoesung('Frage', [
